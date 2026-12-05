@@ -1176,7 +1176,7 @@ function vsCard(win,note){
 function vsOnMerge(lv,hover,id,x,y){
   if(vs.ended)return;
   if(hover){blockIncoming(lv,x,y);return}   // merges up in the floating row block junk that's on its way
-  clearNear(id);
+  if(lv>=3)clearNear(id);                  // making an 8 or bigger clears stones near it
   if(lv>=SHOCK){shockwave(id,lv,x,y);return}
   const c=vs.chain||(vs.chain={lv:[],bonus:0});c.lv.push(lv);c.t=1.2+CHAIN_DELAY[lv];
   if(lv>=10&&!vs.ms.has(lv)){vs.ms.add(lv);c.bonus++}}   // your first 1024, 2048 and 4096 each add a big stone
@@ -1191,13 +1191,9 @@ function sendJunk(list,why){
   list=list.slice().sort((a,b)=>b-a);
   const m=margin(),want=Math.min(Math.round(6*m),Math.ceil(list.length*m));
   while(list.length<want)list.push(list[list.length-1]);list=list.slice(0,want);
-  // an attack first knocks out junk that's on its way to you
-  let pw=list.reduce((t,c)=>t+STONES[c].w,0),blocked=0;
-  while(vs.incoming.length&&pw>=STONES[vs.incoming[0].c].w){pw-=STONES[vs.incoming[0].c].w;vs.incoming.shift();blocked++}
-  let send=list;if(blocked){send=[];for(const c of list)if(STONES[c].w<=pw){send.push(c);pw-=STONES[c].w}}
-  if(send.length)vs.link.send({t:'atk',s:send});
-  const txt=(why?why+' · ':'')+(blocked?'blocked '+blocked+(send.length?', ':''):'')+(send.length?'sent '+send.length:'');
-  pops.push({x:W/2,y:150,t:-.2,txt,big:send.length>=4})}
+  // chains always attack in full; only floating-row merges block incoming junk
+  const send=list;vs.link.send({t:'atk',s:send});
+  pops.push({x:W/2,y:150,t:-.2,txt:(why?why+' · ':'')+'sent '+send.length,big:send.length>=4})}
 function dropStone(cls){
   const S=STONES[cls],r=radOf(S.n);
   // land in open space under the floating row
@@ -1217,9 +1213,11 @@ function blockIncoming(lv,x,y){
 // a merge in the pit makes every stone touching or near it disappear
 function clearNear(id){
   const m=sim.blobs.get(id);if(!m)return;const X=sim.x,Y=sim.y,BL=sim.bl,n=sim.n;
-  const mine=[];for(let i=0;i<n;i++)if(BL[i]===id)mine.push(i);
-  const rm=radOf(m.n),hits=[];
-  for(const st of sim.blobs.values()){if(!st.stone||Math.hypot(st.cx-m.cx,st.cy-m.cy)>rm+radOf(st.n)+60)continue;
+  // a just-merged gloop has no centre yet, so work it out from its particles
+  const mine=[];let mx=0,my=0;for(let i=0;i<n;i++)if(BL[i]===id){mine.push(i);mx+=X[i];my+=Y[i]}
+  if(!mine.length)return;mx/=mine.length;my/=mine.length;
+  const rm=radOf(mine.length),hits=[];
+  for(const st of sim.blobs.values()){if(!st.stone||Math.hypot(st.cx-mx,st.cy-my)>rm+radOf(st.n)+60)continue;
     let hit=false;for(let i=0;i<n&&!hit;i++){if(BL[i]!==st.id)continue;for(const j of mine){const dx=X[i]-X[j],dy=Y[i]-Y[j];if(dx*dx+dy*dy<CLEAR2){hit=true;break}}}
     if(hit)hits.push(st)}
   for(const st of hits){vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});sim.removeBlob(st.id)}
