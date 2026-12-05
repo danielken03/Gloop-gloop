@@ -5,10 +5,16 @@
 // Scores live in an Upstash Redis sorted set. Connect "Upstash for Redis" to this
 // Vercel project and it adds the URL/token environment variables read below.
 
+const crypto = require('crypto');
 const KEY = 'gloop:leaderboard';            // Normal (kept as-is so existing scores stay)
 const keyFor = mode => (mode === 'easy' || mode === 'hard' ? KEY + ':' + mode : KEY);
 const KEEP = 500;      // how many scores to keep in total
 const SHOW = 50;       // how many to send back
+// The developer's names show in rainbow. Only someone holding the developer key can claim a name
+// (the key itself isn't in this file, only its SHA-256), and nobody else can post under a claimed name.
+const DEV = 'gloop:devnames';
+const DEV_HASH = 'f32292b341442d2d0f473d54e2a51503847cde5c60105748126e65793d4e226d';
+const isDev = k => typeof k === 'string' && k.length < 200 && crypto.createHash('sha256').update(k).digest('hex') === DEV_HASH;
 
 function creds() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -51,10 +57,14 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       const mode = (req.query && req.query.mode) || new URL(req.url || '/', 'http://x').searchParams.get('mode');
-      const [r] = await redis(c, [['ZREVRANGE', keyFor(mode), '0', String(SHOW - 1), 'WITHSCORES']]);
-      const a = r.result || [];
+      const [r, d] = await redis(c, [['ZREVRANGE', keyFor(mode), '0', String(SHOW - 1), 'WITHSCORES'], ['SMEMBERS', DEV]]);
+      const a = r.result || [], devs = new Set(d.result || []);
       const entries = [];
-      for (let i = 0; i < a.length; i += 2) entries.push({ name: a[i], score: Number(a[i + 1]) });
+      for (let i = 0; i < a.length; i += 2) {
+        const e = { name: a[i], score: Number(a[i + 1]) };
+        if (devs.has(a[i].toLowerCase())) e.dev = true;
+        entries.push(e);
+      }
       res.status(200).json({ entries });
       return;
     }
@@ -63,10 +73,20 @@ module.exports = async (req, res) => {
       const name = cleanName(body && body.name);
       const score = Math.floor(Number(body && body.score));
       if (!name) { res.status(400).json({ error: 'Type a name first.' }); return; }
+      const dev = isDev(body && body.dev), low = name.toLowerCase();
+      const [taken] = await redis(c, [['SISMEMBER', DEV, low]]);
+      if (!dev && taken.result === 1) { res.status(403).json({ error: 'That name is taken. Pick another one.' }); return; }
+      if (body && body.claim) {
+        if (!dev) { res.status(403).json({ error: 'Not allowed.' }); return; }
+        await redis(c, [['SADD', DEV, low]]);
+        res.status(200).json({ ok: true, name }); return;
+      }
       if (!Number.isFinite(score) || score < 1 || score > 1e12) { res.status(400).json({ error: 'That score is not valid.' }); return; }
       // GT: a name only ever moves up, so a lower score never replaces a higher one
       const key = keyFor(body && body.mode);
-      await redis(c, [['ZADD', key, 'GT', String(score), name], ['ZREMRANGEBYRANK', key, '0', String(-KEEP - 1)]]);
+      const cmds = [['ZADD', key, 'GT', String(score), name], ['ZREMRANGEBYRANK', key, '0', String(-KEEP - 1)]];
+      if (dev) cmds.push(['SADD', DEV, low]);
+      await redis(c, cmds);
       res.status(200).json({ ok: true, name });
       return;
     }

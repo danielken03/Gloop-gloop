@@ -89,6 +89,9 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .lblist li.me{background:var(--btn)}
 .lblist .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .lblist .s{font-family:var(--display);font-variant-numeric:tabular-nums}
+.lblist .n.dev{justify-self:start;max-width:100%;font-weight:700;background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
+@keyframes rainbow{to{background-position:200% center}}
+@media (prefers-reduced-motion:reduce){.lblist .n.dev{animation:none}}
 .seg{display:flex;gap:0;border:2px solid var(--pit-edge);border-radius:999px;overflow:hidden;margin:2px 0 4px}
 .card .seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:7px 15px;font-size:.9rem}
 .card .seg button[aria-checked="true"]{background:var(--accent);color:var(--card-btn-ink)}
@@ -818,6 +821,9 @@ $('peek').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();$(
 const LB_URL='/api/leaderboard';
 let lbPausedGame=false,lastName='';
 try{lastName=localStorage.getItem('gloop-name')||''}catch(e){}
+// developer key: opening the site once with ?dev=KEY saves it on this device (and tidies the address bar)
+let devKey='',devClaimed=false;
+try{const u=new URL(location.href),k=u.searchParams.get('dev');if(k){localStorage.setItem('gloop-dev',k);u.searchParams.delete('dev');history.replaceState(null,'',u.pathname+u.search+u.hash)}devKey=localStorage.getItem('gloop-dev')||''}catch(e){}
 $('lbbtn').hidden=!LB_URL;
 function askName(newBest){
   const f=$('nameform');f.hidden=!(LB_URL&&newBest);$('overbtns').hidden=!f.hidden;$('namenote').textContent='';
@@ -830,7 +836,7 @@ $('nameform').addEventListener('submit',async e=>{
   if(!name){$('namenote').textContent='Type a name first.';$('lbname').focus();return}
   $('lbsubmit').disabled=true;$('namenote').textContent='Sending…';
   try{
-    const r=await fetch(LB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,score,mode:difficulty})});
+    const r=await fetch(LB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,score,mode:difficulty,dev:devKey||undefined})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached. Try again in a moment.');
     lastName=j.name||name;try{localStorage.setItem('gloop-name',lastName)}catch(err){}
@@ -844,11 +850,12 @@ async function openBoard(highlight,mode){
   if($('lb').hidden){lbPausedGame=!paused&&!over;if(lbPausedGame)paused=true}grab=null;
   $('lb').hidden=false;$('lblist').textContent='';$('lbnote').textContent='Loading…';$('lbclose').focus();
   try{
+    if(devKey&&lastName&&!devClaimed){devClaimed=true;await fetch(LB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({claim:1,name:lastName,dev:devKey})}).catch(()=>{})}
     const r=await fetch(LB_URL+'?mode='+lbMode,{cache:'no-store'});const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached. Try again in a moment.');
     const list=$('lblist');list.textContent='';
     for(const en of j.entries||[]){const li=document.createElement('li'),n=document.createElement('span'),sc=document.createElement('span');
-      n.className='n';n.textContent=en.name;sc.className='s';sc.textContent=fmt(en.score);li.append(n,sc);
+      n.className=en.dev?'n dev':'n';n.textContent=en.name;sc.className='s';sc.textContent=fmt(en.score);li.append(n,sc);
       if(highlight&&en.name===highlight)li.classList.add('me');list.appendChild(li)}
     $('lbnote').textContent=(j.entries||[]).length?'':'No scores yet. Be the first!';
     const me=list.querySelector('.me');if(me)me.scrollIntoView({block:'nearest'});
