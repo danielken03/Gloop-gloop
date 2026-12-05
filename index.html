@@ -99,6 +99,47 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .card .hometitle{color:var(--accent);text-shadow:0 3px 0 var(--title-shadow);font-size:2.4rem}
 .home{background:var(--veil)}
 @media (max-width:420px){h1{font-size:1.35rem}.stat b{font-size:1.1rem}}
+/* ---- multiplayer ---- */
+.online{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-weight:700;font-size:.85rem;color:#8be9a0}
+.online .dot{width:9px;height:9px;border-radius:50%;background:#3ddc6a;box-shadow:0 0 0 3px rgba(61,220,106,.18),0 0 10px #3ddc6a;flex:none}
+.online.off{color:var(--muted)}.online.off .dot{background:#6b7080;box-shadow:none}
+.mpcard{max-height:100%;overflow-y:auto;width:min(360px,100%);padding:20px 22px}
+.mpcard .hometitle{font-size:2rem}
+.card .label{color:var(--accent);font-weight:700;font-size:.85rem;margin-top:6px}
+.joinrow{display:flex;gap:8px}
+.joinrow input{flex:1;min-width:0;font:inherit;font-size:1rem;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:9px 10px;border-radius:999px;border:2px solid var(--pit-edge);background:var(--bg);color:var(--ink)}
+.joinrow input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.card .joinrow button{width:auto;flex:none}
+.card .roomcode{font-family:var(--display);font-size:2.8rem;letter-spacing:.12em;color:var(--accent);line-height:1}
+.card .waitbig{font-family:var(--display);font-size:1.4rem;color:var(--ink)}
+.mpsep{width:100%;height:2px;background:var(--pit-edge);border-radius:2px;margin:6px 0 0;opacity:.7}
+#vsover .card h2.win{color:#8be9a0}
+.opp{grid-area:opp;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.oppname{font-size:.7rem;font-weight:700;color:var(--muted);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#oppcv{width:84px;height:108px;display:block}
+body.vs header{grid-template-columns:1fr auto auto;grid-template-areas:"title stats opp" "btns btns opp"}
+@media (max-width:560px){body.vs header{grid-template-columns:1fr auto;grid-template-areas:"title opp" "stats opp" "btns opp"}#oppcv{width:66px;height:85px}}
+.mpcard .col,.mpcard .nameform{width:100%;min-width:0}
+.botslider{width:100%;display:flex;flex-direction:column;gap:4px}
+.botslider input{width:100%;accent-color:var(--accent);height:28px;margin:0;cursor:pointer}
+.botslider .ticks{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--muted)}
+.botslider .ticks span.on{color:var(--accent)}
+.card{position:relative}
+.card .helpbtn{position:absolute;min-width:0;flex:none;top:12px;right:12px;width:34px;height:34px;padding:0;border-radius:50%;font-family:var(--display);font-size:1.15rem;line-height:1;background:var(--btn);color:var(--accent);border:2px solid var(--pit-edge)}
+.card .helpbtn.xclose{color:var(--ink);font-family:inherit;font-size:1.4rem}
+#howto{background:rgba(4,5,10,.72);z-index:5}
+.howcard{width:min(380px,calc(100% - 24px));padding:20px 20px 16px;touch-action:pan-y;user-select:none}
+.howcard h2{color:var(--accent);font-size:1.7rem}
+.howstep{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.howart{width:100%;aspect-ratio:24/15;border-radius:14px;background:var(--bg);overflow:hidden}
+.howart svg{width:100%;height:100%;display:block}
+.card .howtext{color:var(--ink);font-size:.95rem;line-height:1.4;min-height:4.2em}
+.hownav{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;margin-top:4px}
+.hownav button{width:48px;height:44px;padding:0;font-size:1.6rem;line-height:1}
+.hownav button.wide{width:auto;padding:0 18px;font-size:1rem}
+.howdots{display:flex;gap:7px}
+.howdots i{width:8px;height:8px;border-radius:50%;background:var(--pit-edge)}
+.howdots i.on{background:var(--accent)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -113,14 +154,19 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     <h1>Gloop Gloop</h1>
     <div class="stats">
       <div class="stat"><span>Score</span><b id="score">0</b></div>
-      <div class="stat"><span>Best</span><b id="best">0</b></div>
-      <div class="stat"><span>Mode</span><b id="mode">Normal</b></div>
+      <div class="stat" id="beststat"><span>Best</span><b id="best">0</b></div>
+      <div class="stat"><span id="modelabel">Mode</span><b id="mode">Normal</b></div>
     </div>
     <div class="btns">
       <button id="lbbtn" type="button" hidden>Leaderboard</button>
       <button id="look" type="button" aria-label="Switch colors"><span class="lk">Colors: </span>Midnight</button>
       <button id="sound" type="button">Sound: off</button>
       <button id="saveexit" type="button">Save &amp; exit</button>
+      <button id="leave" type="button" hidden>Leave match</button>
+    </div>
+    <div class="opp" id="opp" hidden>
+      <div class="oppname" id="oppname">Opponent</div>
+      <canvas id="oppcv" aria-label="Your opponent's pit"></canvas>
     </div>
   </header>
   <div class="stage" id="stage">
@@ -172,8 +218,77 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
         <div class="col">
           <button id="resume" type="button" hidden>Resume game</button>
           <button id="newgame" type="button">Start new game</button>
+          <button id="spback" type="button" class="ghost">Back</button>
         </div>
         <p class="note" id="homenote" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="over home" id="menu" hidden>
+      <div class="card">
+        <button class="helpbtn" type="button" data-howto aria-label="How to play multiplayer">?</button>
+        <h2 class="hometitle">Gloop Gloop</h2>
+        <p class="online off" id="online1"><i class="dot"></i><span>Connecting…</span></p>
+        <div class="col">
+          <button id="tosingle" type="button">Single player</button>
+          <button id="tomulti" type="button">Multiplayer</button>
+        </div>
+      </div>
+    </div>
+    <div class="over home" id="mp" hidden>
+      <div class="card mpcard">
+        <button class="helpbtn" type="button" data-howto aria-label="How to play multiplayer">?</button>
+        <h2 class="hometitle">Multiplayer</h2>
+        <p class="online off" id="online2"><i class="dot"></i><span>Connecting…</span></p>
+        <div class="nameform">
+          <label for="mpname">Your name</label>
+          <input id="mpname" type="text" maxlength="16" autocomplete="nickname" placeholder="Guest">
+        </div>
+        <div class="col" id="mpmain">
+          <button id="findmatch" type="button">Find a match</button>
+          <button id="makeroom" type="button" class="ghost">Create private room</button>
+          <div class="joinrow">
+            <input id="joincode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code">
+            <button id="joinroom" type="button" class="ghost">Join room</button>
+          </div>
+        </div>
+        <div class="col" id="mpwait" hidden>
+          <p class="waitbig" id="waittitle">Searching…</p>
+          <div class="roomcode" id="roomcode" hidden></div>
+          <p id="waitinfo"></p>
+          <button id="mpcancel" type="button" class="ghost">Cancel</button>
+        </div>
+        <div class="mpsep"></div>
+        <p class="label" id="botlabel">Play a bot</p>
+        <div class="botslider">
+          <input id="botrange" type="range" min="0" max="3" step="1" value="1" aria-label="Bot difficulty" aria-valuetext="Normal">
+          <div class="ticks" aria-hidden="true"><span>Easy</span><span>Normal</span><span>Hard</span><span>Extreme</span></div>
+        </div>
+        <div class="col"><button id="playbot" type="button" class="ghost">Play Normal bot</button></div>
+        <p class="note" id="mpnote" aria-live="polite"></p>
+        <button id="mpback" type="button" class="ghost">Back</button>
+      </div>
+    </div>
+    <div class="over" id="vsover" hidden>
+      <div class="card">
+        <h2 id="vstitle">You win!</h2>
+        <p id="vsline"></p>
+        <div class="big" id="vsscore">0</div>
+        <div class="row"><button id="rematch" type="button">Rematch</button><button id="vsmenu" type="button" class="ghost">Menu</button></div>
+        <p class="note" id="vsnote" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="over" id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howtitle">
+      <div class="card howcard" id="howcard">
+        <button class="helpbtn xclose" id="howclose" type="button" aria-label="Close">×</button>
+        <p class="howstep" id="howstep">1 of 5</p>
+        <h2 id="howtitle">Shoot gloops</h2>
+        <div class="howart" id="howart" aria-hidden="true"></div>
+        <p class="howtext" id="howtext"></p>
+        <div class="hownav">
+          <button id="howprev" type="button" class="ghost" aria-label="Previous">‹</button>
+          <div class="howdots" id="howdots"></div>
+          <button id="hownext" type="button" aria-label="Next">›</button>
+        </div>
       </div>
     </div>
   </div>
@@ -252,7 +367,7 @@ function createSim(cfg){
     for(let i=0;i<n;i++){
       const ivx=x[i]-px[i],ivy=y[i]-py[i];let hx=0,hy=0,hit=0;
       for(const pl of planes){const s=pl[0]*x[i]+pl[1]*y[i]-pl[2];if(s<WALLPAD){x[i]+=pl[0]*(WALLPAD-s);y[i]+=pl[1]*(WALLPAD-s);const vn=ivx*pl[0]+ivy*pl[1];if(vn<0){hx-=pl[0]*vn;hy-=pl[1]*vn;hit=1}}}
-      for(const cc of circles){const dx=x[i]-cc.x,dy=y[i]-cc.y,d2=dx*dx+dy*dy,rr=cc.r+2+WALLPAD,rz=cc.zone||cc.r+20;if(d2<rz*rz)cc.cnt++;if(d2<rr*rr){const d=Math.sqrt(d2)||.01,nx=dx/d,ny=dy/d,pen=rr-d;
+      for(const cc of circles){const dx=x[i]-cc.x,dy=y[i]-cc.y,d2=dx*dx+dy*dy,rr=cc.r+2+WALLPAD,rz=cc.zone||cc.r+20;if(d2<rz*rz&&!blobs.get(bl[i]).nopad)cc.cnt++;if(d2<rr*rr){const d=Math.sqrt(d2)||.01,nx=dx/d,ny=dy/d,pen=rr-d;
         cc.press+=pen;x[i]+=nx*pen;y[i]+=ny*pen;const vn=ivx*nx+ivy*ny;if(vn<0){hx-=nx*vn;hy-=ny*vn;hit=1}}}
       let nvx=x[i]-px[i],nvy=y[i]-py[i];
       if(hit){ // slick walls: keep the sliding motion and bounce a little off the wall
@@ -343,6 +458,15 @@ function createSim(cfg){
       sx/=idx.length;sy/=idx.length;for(const i of idx){vx[i]-=sx;vy[i]-=sy}}
     return id;
   }
+  // split a blob in two across a random line through its middle (stones cracking); returns the new half's id
+  function splitBlob(id){
+    const b=blobs.get(id);if(!b)return null;const idx=[];for(let i=0;i<n;i++)if(bl[i]===id)idx.push(i);if(idx.length<4)return null;
+    const a=Math.random()*Math.PI,ux=Math.cos(a),uy=Math.sin(a);let mx=0,my=0;for(const i of idx){mx+=x[i];my+=y[i]}mx/=idx.length;my/=idx.length;
+    const pr=idx.map(i=>[(x[i]-mx)*ux+(y[i]-my)*uy,i]).sort((p,q)=>p[0]-q[0]),half=pr.length>>1;
+    const nid=nextId++;blobs.set(nid,{id:nid,level:0,age:b.age,n:0,cx:mx,cy:my,top:my,vy:0,ramp:1});
+    for(let k=0;k<pr.length;k++){const i=pr[k][1],sg=k<half?-1:1;if(k>=half)bl[i]=nid;vx[i]+=ux*sg*0.9;vy[i]+=uy*sg*0.9}
+    return nid}
+  function removeBlob(id){blobs.delete(id);removeWhere(i=>bl[i]===id)}
   function nudge(id,ux,uy){for(let i=0;i<n;i++)if(bl[i]===id){vx[i]+=ux;vy[i]+=uy}}
   function setVel(id,ux,uy){for(let i=0;i<n;i++)if(bl[i]===id){vx[i]=ux;vy[i]=uy}const b=blobs.get(id);if(b){b.mvx=ux;b.mvy=uy}}
   function killBlobs(a,b){blobs.delete(a);blobs.delete(b);removeWhere(i=>bl[i]===a||bl[i]===b)}
@@ -358,7 +482,7 @@ function createSim(cfg){
     for(let k=0;k+2<p.length&&n<MAXP;k+=3){x[n]=px[n]=p[k]/10;y[n]=py[n]=p[k+1]/10;vx[n]=vy[n]=0;bl[n]=ids[p[k+2]]??ids[0];n++}
     stats();for(const [id,b] of blobs){if(!b.n)blobs.delete(id);else{b.tx=b.cx;b.ty=b.cy}}
   }
-  return {exportState,importState,nudge,setVel,rejoin,mergeBlobs,killBlobs,step,addBlob,removeWhere,stats,blobs,merges,get n(){return n},x,y,vx,vy,bl,HR};
+  return {splitBlob,removeBlob,exportState,importState,nudge,setVel,rejoin,mergeBlobs,killBlobs,step,addBlob,removeWhere,stats,blobs,merges,get n(){return n},x,y,vx,vy,bl,HR};
 }
 if(typeof module!=='undefined')module.exports={createSim};
 // ---- fluid raster: per-blob metaball field, with a clear film where two blobs meet ----
@@ -374,7 +498,7 @@ function createRaster(W,H,COLORS,KR=13,FC=2){
     const groups=new Map();
     for(let i=0;i<n;i++){let g=groups.get(bl[i]);if(!g)groups.set(bl[i],g=[]);g.push(i)}
     const lev=[];let idx=0;
-    for(const [id,g] of groups){const b=blobs.get(id);if(!b)continue;lev[idx]=b.level;
+    for(const [id,g] of groups){const b=blobs.get(id);if(!b)continue;lev[idx]=b.ci??b.level;
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       for(const i of g){if(x[i]<x0)x0=x[i];if(x[i]>x1)x1=x[i];if(y[i]<y0)y0=y[i];if(y[i]>y1)y1=y[i]}
       const cx0=Math.max(0,Math.floor((x0-KR)/FC)),cx1=Math.min(FW-1,Math.ceil((x1+KR)/FC));
@@ -453,13 +577,14 @@ let COUNT=COUNT_BASE;
 function setCounts(){COUNT=difficulty==='easy'&&ez.v>=3?COUNT_SMALL:COUNT_BASE}
 const LOOKS={
   midnight:{name:'Midnight',gloops:["#b9a9e0","#ff8fbf","#ffb36b","#f5e663","#7fe08a","#5fd8e8","#6fa0ff","#a18cff","#f28cf0","#ff7b7b","#f0c987"],more:[82,72,66],
-    frame:'#0f1219',floor:'#07080d',edge:'#262b3a',line:'14,16,26',dot:'#0e101a',score:'#ffe6a3',glow:'255,230,163',padHue:250,padLight:78,padSat:[35,50],padMax:[95,70]},
+    stone:'#5d6273',frame:'#0f1219',floor:'#07080d',edge:'#262b3a',line:'14,16,26',dot:'#0e101a',score:'#ffe6a3',glow:'255,230,163',padHue:250,padLight:78,padSat:[35,50],padMax:[95,70]},
   original:{name:'Original',gloops:["#c7bedb","#ff8fb0","#ffa86b","#ffe066","#9fe36b","#56d6c2","#6bb4ff","#9c8cff","#e07bff","#ff6b6b","#fff4d6"],more:[85,70,62],
-    frame:'#2a1a36',floor:'#22142c',edge:'#4a3160',line:'42,15,51',dot:'#2a0f33',score:'#ffd86b',glow:'255,216,107',padHue:270,padLight:62,padSat:[30,60],padMax:[100,58]}};
+    stone:'#76668a',frame:'#2a1a36',floor:'#22142c',edge:'#4a3160',line:'42,15,51',dot:'#2a0f33',score:'#ffd86b',glow:'255,216,107',padHue:270,padLight:62,padSat:[30,60],padMax:[100,58]}};
 let LOOK=LOOKS.midnight;
 const COLORS=[];
 function fillColors(){COLORS.length=0;for(const c of LOOK.gloops)COLORS.push(c);
-  for(let l=COLORS.length;l<LEVELS;l++)COLORS.push(hsl2hex((l-11)*47%360,LOOK.more[0],l%2?LOOK.more[1]:LOOK.more[2]))}
+  for(let l=COLORS.length;l<LEVELS;l++)COLORS.push(hsl2hex((l-11)*47%360,LOOK.more[0],l%2?LOOK.more[1]:LOOK.more[2]));
+  COLORS.push(LOOK.stone)}   // index LEVELS: junk stones
 function hsl2hex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)))).toString(16).padStart(2,'0');return '#'+f(0)+f(8)+f(4)}
 fillColors();
 const SHOWN=11,SPACING=12.8,STEP_HZ=120,MAXFLING=5;
@@ -635,11 +760,13 @@ fg.addEventListener('pointermove',e=>{
 });
 function release(){
   if(!grab)return;const b=sim.blobs.get(grab.id),m=Math.hypot(grab.dx,grab.dy);
-  if(b&&b.hover&&m>14){const k=MAXFLING/MAXDRAG;b.hover=false;b.age=0;b.slick=Math.round((difficulty==='hard'?0.8:0.45)*STEP_HZ);sim.setVel(b.id,grab.dx*k,grab.dy*k);refill=Math.max(refill,.3);blip(320+m*2,.1,'triangle',.05);}
+  if(b&&b.hover&&m>14&&!(vs&&vs.count>0)){const k=MAXFLING/MAXDRAG;launch(b,grab.dx*k,grab.dy*k);blip(320+m*2,.1,'triangle',.05);}
   grab=null;
 }
+function launch(b,ux,uy){b.hover=false;b.age=0;b.slick=Math.round((difficulty==='hard'?0.8:0.45)*STEP_HZ);sim.setVel(b.id,ux,uy);refill=Math.max(refill,.3)}
 fg.addEventListener('pointerup',release);fg.addEventListener('pointercancel',release);
 $('again').onclick=()=>{reset();paused=false};
+
 
 function handleMerges(quiet){
   const m=sim.merges;if(!m.length)return;
@@ -653,7 +780,8 @@ function handleMerges(quiet){
       nb.hover=hover;nb.merged=hover;nb.tx=W/2;nb.ty=HY;
       // a freshly merged gloop waits a beat before it can merge again; bigger numbers wait longer
       nb.lock=Math.round(CHAIN_DELAY[lv+1]*STEP_HZ);
-      if(!quiet){addScore(val(lv+1),x,y);mergeSound(lv+1);
+      if(!quiet&&vs)vsOnMerge(lv+1,hover,id,x,y);
+      if(!quiet&&sim.blobs.has(id)){addScore(val(lv+1),x,y);mergeSound(lv+1);
         // gently bump the neighbours
         const reach=radOf(COUNT[lv+1])+50;
         for(const o of sim.blobs.values()){if(o.id===id)continue;const dx=o.cx-x,dy=o.cy-y,d=Math.hypot(dx,dy);
@@ -717,7 +845,9 @@ function drawFg(){
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
   for(const b of sim.blobs.values()){const fs=Math.min(54,12+Math.sqrt(b.n)*2.1);
     c.font=`${fs}px "Bagel Fat One", sans-serif`;c.lineWidth=fs*.22;c.strokeStyle=`rgba(${LOOK.line},.85)`;c.fillStyle='#fff';
+    if(b.stone){if(b.dmg)drawCracks(c,b);continue}   // junk shows damage as cracks, no number
     const t=label(b.level);c.strokeText(t,b.cx,b.cy+1);c.fillText(t,b.cx,b.cy+1)}
+  if(vs)drawVsHud(c);
   c.font='20px "Bagel Fat One", sans-serif';
   for(const p of pops){const t=Math.max(0,p.t),yy=p.y-t*40;c.globalAlpha=Math.min(1,Math.max(0,1-t));
     c.font=p.big?'32px "Bagel Fat One", sans-serif':'20px "Bagel Fat One", sans-serif';c.lineWidth=p.big?6:4;
@@ -729,7 +859,8 @@ function drawFg(){
 let last=performance.now(),acc=0,stepN=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
-  if(!over&&!paused){
+  if(vs&&!paused)vsFrame(dt);
+  if(!over&&!paused&&!(vs&&vs.count>0)){
     sim.stats();layoutRow(dt);
     for(const pd of pads){pd.cnt=0;pd.press=0}
     acc+=dt*STEP_HZ;let steps=0;while(acc>=1&&steps<5){sim.step();if(++stepN%3===0)sim.rejoin();handleMerges(false);acc--;steps++}if(acc>5)acc=0;
@@ -740,9 +871,11 @@ function frame(now){
     if(danger>0.4)gameOver();
   }
   for(const p of pops)p.t+=dt*1.2;pops=pops.filter(p=>p.t<1);
-  drawFluid();drawFg();requestAnimationFrame(frame);
+  if(BOT&&!BOTDRAW)return;
+  drawFluid();drawFg();if(vs&&!BOT)drawOpp();if(!BOT)requestAnimationFrame(frame);
 }
 function gameOver(){
+  if(vs){vsLose();return}
   over=true;grab=null;blip(260,.5,'sawtooth',.12);
   const newBest=score>curBest()&&score>0;
   if(newBest){if(difficulty==='easy'){bestEasy=score;try{localStorage.setItem('gloop-best-easy',bestEasy)}catch(e){}}
@@ -760,6 +893,7 @@ function fit(){
   const pit=$('pit');pit.style.width=W*scale+'px';pit.style.height=H*scale+'px';
   for(const cv of [bg,fl,fg]){cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr)}
   if(sim)drawBg();
+  const oc=$('oppcv'),or=oc.getBoundingClientRect();if(or.width){oc.width=Math.round(or.width*dpr);oc.height=Math.round(or.height*dpr)}
 }
 window.addEventListener('resize',fit);
 // ---------- saving: your own private save in your Claude account, with this browser as a backup ----------
@@ -769,7 +903,7 @@ function snapshot(){return {v:2,t:Date.now(),score,best,bestEasy,bestHard,diffic
 function localGet(){try{const r=localStorage.getItem('gloop-save');return r?JSON.parse(r):null}catch(e){return null}}
 function localSet(o){try{o?localStorage.setItem('gloop-save',JSON.stringify(o)):localStorage.removeItem('gloop-save')}catch(e){}}
 async function saveNow(){
-  if(over||saving)return true;saving=true;const snap=snapshot();lastSave=performance.now();
+  if(over||saving||vs||BOT)return true;saving=true;const snap=snapshot();lastSave=performance.now();
   localSet(snap);let ok=true;
   if(saveDoc){try{await saveDoc.set({save:JSON.stringify(snap),best,bestEasy,bestHard,t:snap.t})}catch(e){ok=false}}
   saved=snap;saving=false;return ok;
@@ -814,6 +948,7 @@ $('saveexit').onclick=async()=>{
   showHome(ok?'Saved. Pick up right where you left off.':'Saved in this browser only; your account could not be reached.');
 };
 $('tohome').onclick=()=>showHome();
+$('spback').onclick=()=>showMenu();
 // hide the end-of-game card to look at (or screenshot) the final pit; a tap anywhere brings it back
 $('overx').onclick=()=>{$('over').hidden=true;setTimeout(()=>{$('peek').hidden=false},0)};
 $('peek').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();$('peek').hidden=true;$('over').hidden=false;$('overx').focus()});
@@ -869,7 +1004,7 @@ setInterval(()=>{if(!paused&&!over&&performance.now()-lastSave>30000)saveNow()},
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!over)saveNow()});
 async function loadSaves(){
   saved=localGet();if(saved&&saved.best>best)best=saved.best;if(saved&&saved.bestEasy>bestEasy)bestEasy=saved.bestEasy;if(saved&&saved.bestHard>bestHard)bestHard=saved.bestHard;
-  showHome(window.claude?'Checking for your saved game…':'');
+  showHome('');
   let db=null,user=null;
   try{[db,user]=await Promise.all([window.claude?.use?.('db')??null,window.claude?.use?.('user')??null])}catch(e){}
   if(db&&user){try{const id=await user.id();if(id){saveDoc=db.doc('data/users/'+id+'/gloop');
@@ -879,9 +1014,402 @@ async function loadSaves(){
       if(remote&&(!saved||remote.t>=saved.t))saved=remote;
       if(!remote&&d.t&&saved&&d.t>saved.t)saved=null}}}catch(e){saveDoc=null}}
   try{if(best>(+localStorage.getItem('gloop-best')||0))localStorage.setItem('gloop-best',best);if(bestEasy>(+localStorage.getItem('gloop-best-easy')||0))localStorage.setItem('gloop-best-easy',bestEasy);if(bestHard>(+localStorage.getItem('gloop-best-hard')||0))localStorage.setItem('gloop-best-hard',bestHard)}catch(e){}
-  if(paused)showHome(saveDoc?'':(saved?'':'Your game will save in this browser.'));
+  if(paused&&!vs&&$('home').hidden===false)showMenu();
 }
-fit();reset();requestAnimationFrame(frame);loadSaves();
+// ================= multiplayer (test build) =================
+// Two pits run side by side, one on each player's device. The games only swap small messages
+// (junk attacks, "I lost", a rough picture of the pit for the little opponent view), relayed by /api/mp.
+// A bot is the same game running in a hidden frame with an aiming brain, talking over postMessage.
+const BOT=(new URLSearchParams(location.search).get('bot')||'').toLowerCase()||null;
+const BOTDRAW=BOT&&new URLSearchParams(location.search).has('draw');   // for testing: let a bot frame draw its pit
+const MP_URL='/api/mp';
+let vs=null;
+const STONE_CI=LEVELS;                 // colour slot for junk stones
+// junk stones by class: particles (the size of a 1, 4, 16, 32 and 128), weight (for blocking),
+// hits before it breaks, and what it breaks into (two of that class; none = gone)
+// small stones go in 1 hit; medium take 2 and split into two smalls; large take 4 and split into two mediums
+const STONES=[null,{n:COUNT_BASE[0],w:1,hits:1},{n:COUNT_BASE[2],w:2,hits:1},{n:COUNT_BASE[4],w:4,hits:2,into:2},{n:COUNT_BASE[5],w:6,hits:2,into:2},{n:COUNT_BASE[7],w:12,hits:4,into:4}];
+const ENTRY=8;           // junk shoots in this fast (px per step), then slows right before it reaches the pile
+const stoneFor=l=>l<=3?1:l<=5?2:l<=7?3:l<=10?4:5;   // what a merge that made 2^l sends
+const SHOCK=13;          // making an 8192 pops it and sets off a shockwave
+const WARN=3;            // seconds of warning before junk lands
+const CLEAR2=(24*2.2)**2;   // a merge clears every stone within about two gloop-bits of it
+const fmtTime=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+
+// ---------- who am I ----------
+let PID='';try{PID=sessionStorage.getItem('gloop-pid')||''}catch(e){}
+if(!/^[a-z0-9]{12}$/.test(PID)){PID=Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{sessionStorage.setItem('gloop-pid',PID)}catch(e){}}
+let myName=lastName||('Guest '+(1000+Math.floor(Math.random()*9000)));
+function saveName(){const v=$('mpname').value.replace(/\s+/g,' ').trim().slice(0,16);if(v){myName=v;lastName=v;try{localStorage.setItem('gloop-name',v)}catch(e){}}}
+async function api(op,body){
+  const r=await fetch(MP_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op,pid:PID,name:myName},body||{}))});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error||'The game server could not be reached.');e.status=r.status;throw e}
+  return j}
+
+// ---------- online count ----------
+let serverOK=null;
+function showOnline(n,q){for(const id of ['online1','online2']){const el=$(id),tx=el.querySelector('span');
+  if(serverOK===false){el.classList.add('off');tx.textContent='Online play unavailable · bots only'}
+  else if(n==null){el.classList.add('off');tx.textContent='Connecting…'}
+  else{el.classList.remove('off');tx.textContent=n+' online'+(q?' · '+q+' in queue':'')}}}
+async function hello(){
+  if(BOT||document.hidden||($('menu').hidden&&$('mp').hidden))return;
+  try{const j=await api('hello');serverOK=true;showOnline(j.online,j.queue)}
+  catch(e){if(e.status===503||e.status===404||e.status===405)serverOK=false;showOnline(null)}}
+setInterval(hello,5000);
+
+// ---------- screens ----------
+function hideAll(){for(const id of ['home','menu','mp','vsover','over','lb','peek','howto'])$(id).hidden=true}
+function showMenu(){paused=true;grab=null;hideAll();$('menu').hidden=false;$('tosingle').focus();hello()}
+$('tosingle').onclick=()=>{$('menu').hidden=true;showHome('')};
+$('tomulti').onclick=()=>showMp();
+function showMp(msg){paused=true;grab=null;hideAll();$('mp').hidden=false;$('mpname').value=myName;setWait(null);$('mpnote').textContent=msg||'';paintBots();showOnline(null);hello();
+  let seen=false;try{seen=!!localStorage.getItem('gloop-howto')}catch(e){}
+  if(!seen)openHowto()}
+$('mpback').onclick=()=>{stopWaiting(true);showMenu()};
+$('mpname').addEventListener('change',saveName);
+let botLevel='normal';try{botLevel=localStorage.getItem('gloop-bot')||'normal'}catch(e){}
+const BOTNAMES={easy:'Easy',normal:'Normal',hard:'Hard',extreme:'Extreme'};
+const BOTKEYS=Object.keys(BOTNAMES);if(!BOTNAMES[botLevel])botLevel='normal';
+function paintBots(){const i=BOTKEYS.indexOf(botLevel),r=$('botrange');r.value=i;r.setAttribute('aria-valuetext',BOTNAMES[botLevel]);
+  [...document.querySelectorAll('.botslider .ticks span')].forEach((s,k)=>s.classList.toggle('on',k===i));
+  $('playbot').textContent='Play '+BOTNAMES[botLevel]+' bot'}
+$('botrange').addEventListener('input',()=>{botLevel=BOTKEYS[+$('botrange').value]||'normal';try{localStorage.setItem('gloop-bot',botLevel)}catch(e){}paintBots()});
+
+// ---------- finding a match ----------
+let waiting=null;
+function setWait(w){waiting=w;$('mpmain').hidden=!!w;$('mpwait').hidden=!w;$('roomcode').hidden=!(w&&w.code);
+  $('botlabel').textContent=w?'Play a bot while you wait':'Play a bot';
+  if(w){$('waittitle').textContent=w.kind==='room'?'Share this code':'Searching…';$('roomcode').textContent=w.code||'';
+    $('waitinfo').textContent=w.kind==='room'?'Waiting for your friend to join…':'Looking for another player…';$('mpcancel').focus()}}
+function stopWaiting(tell){if(!waiting)return;const w=waiting;clearInterval(w.timer);setWait(null);if(tell)api('cancel',{code:w.code||''}).catch(()=>{})}
+$('mpcancel').onclick=()=>stopWaiting(true);
+$('findmatch').onclick=()=>{
+  saveName();$('mpnote').textContent='';
+  const w={kind:'queue',t0:Date.now()};setWait(w);
+  const poll=async op=>{
+    if(waiting!==w||w.busy)return;w.busy=true;
+    try{const j=await api(op);if(waiting!==w)return;
+      if(j.mid){stopWaiting(false);startNet(j.mid,j.opp&&j.opp.name);return}
+      serverOK=true;showOnline(j.online,j.queue);
+      $('waitinfo').textContent='Looking for another player… '+fmtTime(Math.round((Date.now()-w.t0)/1000))}
+    catch(e){if(waiting===w){if(e.status===503)serverOK=false;stopWaiting(false);$('mpnote').textContent=e.message;showOnline(null)}}
+    finally{w.busy=false}};
+  w.timer=setInterval(()=>poll('qpoll'),1000);poll('queue')};
+$('makeroom').onclick=async()=>{
+  saveName();$('mpnote').textContent='Making a room…';
+  try{const j=await api('room');$('mpnote').textContent='';const w={kind:'room',code:j.code,t0:Date.now()};setWait(w);
+    w.timer=setInterval(async()=>{if(waiting!==w||w.busy)return;w.busy=true;
+      try{const r=await api('rpoll',{code:w.code});if(waiting===w&&r.mid){stopWaiting(false);startNet(r.mid,r.opp&&r.opp.name)}}catch(e){}
+      finally{w.busy=false}},1000)}
+  catch(e){if(e.status===503)serverOK=false;$('mpnote').textContent=e.message;showOnline(null)}};
+$('joinroom').onclick=async()=>{
+  saveName();const code=$('joincode').value.trim().toUpperCase();
+  if(code.length<4){$('mpnote').textContent='Type the 4-character code.';$('joincode').focus();return}
+  $('mpnote').textContent='Joining…';
+  try{const j=await api('join',{code});stopWaiting(true);startNet(j.mid,j.opp&&j.opp.name)}catch(e){$('mpnote').textContent=e.message}};
+$('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').click()});
+$('playbot').onclick=()=>{
+  stopWaiting(true);saveName();$('mpnote').textContent='Starting the bot…';$('playbot').disabled=true;
+  const lvl=botLevel,l=botLink(lvl);
+  const fail=setTimeout(()=>{l.close();$('playbot').disabled=false;$('mpnote').textContent='The bot could not start. Try again.'},10000);
+  l.onready=()=>{clearTimeout(fail);$('playbot').disabled=false;paintBots();$('mpnote').textContent='';l.send({t:'start'});startVs(l,'Bot · '+BOTNAMES[lvl],{botLevel:lvl})}};
+
+// ---------- links to the other player ----------
+// over the server: poll a few times a second, sending my messages and picking up theirs
+function netLink(mid){
+  const t={kind:'net',mid,out:[],snap:null,oppAge:null,closed:false,busy:false,n:0,fail:0};
+  t.send=m=>{if(!t.closed)t.out.push(m)};
+  t.tick=async()=>{
+    if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0),snap=t.snap;t.snap=null;
+    try{const j=await api('sync',{mid,msgs,snap,hb:t.n++%15===0?1:0});t.fail=0;t.oppAge=j.oppAge;
+      if(!t.closed&&vs&&vs.link===t){for(const m of j.msgs||[])vsMessage(m);if(j.snap){try{vsSnap(JSON.parse(j.snap))}catch(e){}}}}
+    catch(e){if(!t.closed)t.out.unshift(...msgs);t.fail++;if(e.status===404||e.status===403)t.gone=true}
+    t.busy=false};
+  t.timer=setInterval(t.tick,350);t.tick();
+  t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer);if(t.out.length)api('sync',{mid,msgs:t.out.splice(0)}).catch(()=>{})};
+  return t}
+// to a bot: a hidden copy of this page in bot mode
+function botLink(level){
+  const t={kind:'bot',level,ready:false,pend:[],closed:false};
+  const f=document.createElement('iframe');f.src=location.pathname+'?bot='+level;f.title='Bot';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+  f.style.cssText='position:fixed;left:-3000px;top:0;width:480px;height:640px;border:0;opacity:0;pointer-events:none';
+  t.send=m=>{if(t.closed)return;if(!t.ready){t.pend.push(m);return}f.contentWindow.postMessage({gloop:1,m},location.origin)};
+  t.onmsg=e=>{if(e.source!==f.contentWindow||!e.data||!e.data.gloop)return;const d=e.data;
+    if(d.ready){t.ready=true;const p=t.pend.splice(0);if(t.onready)t.onready();for(const m of p)t.send(m);return}
+    if(vs&&vs.link===t){if(d.m)vsMessage(d.m);if(d.snap)vsSnap(d.snap)}};
+  window.addEventListener('message',t.onmsg);document.body.appendChild(f);
+  t.close=()=>{if(t.closed)return;t.closed=true;window.removeEventListener('message',t.onmsg);f.remove()};
+  return t}
+// inside the bot frame: the parent page is the opponent
+function botBoot(){
+  hideAll();const up=window.parent;
+  const link={kind:'parent',closed:false,send:m=>up.postMessage({gloop:1,m},location.origin),close(){}};
+  window.addEventListener('message',e=>{if(e.source!==up||!e.data||!e.data.gloop||!e.data.m)return;const m=e.data.m;
+    if(m.t==='start')startVs(link,'You',{bot:BOT});else vsMessage(m)});
+  up.postMessage({gloop:1,ready:1},location.origin)}
+function startNet(mid,oppName){startVs(netLink(mid),oppName||'Opponent',{})}
+window.addEventListener('pagehide',()=>{if(vs&&vs.link.kind==='net'&&!vs.link.closed){
+  try{navigator.sendBeacon(MP_URL,new Blob([JSON.stringify({op:'sync',pid:PID,mid:vs.link.mid,msgs:[{t:'leave'}]})],{type:'application/json'}))}catch(e){}}});
+
+// ---------- a match ----------
+function startVs(link,oppName,opt){
+  difficulty='normal';
+  vs={link,oppName:oppName||'Opponent',bot:opt.bot||null,botLevel:opt.botLevel||null,count:3,t:0,incoming:[],drops:[],dropT:0,chain:null,ms:new Set(),
+      ended:false,oppSnap:null,snapT:0,rings:[],lastX:[],myRe:false,oppRe:false,oppLeft:false};
+  reset();
+  if(!BOT){hideAll();document.body.classList.add('vs');$('opp').hidden=false;$('oppname').textContent=vs.oppName;$('leave').hidden=false;$('saveexit').hidden=true;$('lbbtn').hidden=true;
+    $('beststat').hidden=true;$('modelabel').textContent='Time';$('mode').textContent='0:00';fit()}
+  paused=false;over=false;blip(520,.12,'triangle',.06)}
+function leaveVs(){
+  if(!vs)return;const l=vs.link;if(!vs.ended||!vs.oppLeft)l.send({t:'leave'});vs=null;setTimeout(()=>l.close(),50);
+  document.body.classList.remove('vs');$('opp').hidden=true;$('leave').hidden=true;$('saveexit').hidden=false;$('lbbtn').hidden=!LB_URL;$('beststat').hidden=false;$('modelabel').textContent='Mode';
+  over=false;difficulty=homeDiff;reset();showMode();fit()}
+$('leave').onclick=()=>{leaveVs();showMp('You left the match.')};
+$('vsmenu').onclick=()=>{leaveVs();showMp()};
+$('rematch').onclick=()=>{
+  if(!vs)return;
+  if(vs.link.kind==='bot'){restartVs();return}
+  vs.myRe=true;vs.link.send({t:'rematch'});
+  if(vs.oppRe)restartVs();else{$('vsnote').textContent='Waiting for '+vs.oppName+'…';$('rematch').disabled=true}};
+function restartVs(){const l=vs.link,name=vs.oppName,lvl=vs.botLevel;if(l.kind==='bot')l.send({t:'start'});startVs(l,name,{botLevel:lvl})}
+
+function vsFrame(dt){
+  if(vs.count>0){const before=Math.ceil(vs.count);vs.count-=dt;
+    if(vs.count<=0)blip(880,.2,'sine',.1);else if(Math.ceil(vs.count)!==before)blip(440,.1,'sine',.08);return}
+  for(const r of vs.rings)r.t+=dt*1.6;vs.rings=vs.rings.filter(r=>r.t<1);
+  if(vs.ended)return;
+  vs.t+=dt;if(!BOT)$('mode').textContent=fmtTime(vs.t|0);
+  // a chain of merges ends when nothing has merged for a moment, then the attack goes out
+  if(vs.chain&&(vs.chain.t-=dt)<=0){const c=vs.chain;vs.chain=null;endChain(c)}
+  // junk lands after its warning time, a few at a time
+  for(let i=0;i<vs.incoming.length;)if(vs.incoming[i].at<=vs.t)vs.drops.push(vs.incoming.splice(i,1)[0].c);else i++;
+  if(vs.drops.length&&(vs.dropT-=dt)<=0){vs.dropT=dropStone(vs.drops[0])?(vs.drops.shift(),.12):.05}
+  steerStones();
+  // send a rough picture of my pit about twice a second
+  if((vs.snapT-=dt)<=0){vs.snapT=.5;const sn=makeSnap();
+    if(vs.link.kind==='net')vs.link.snap=JSON.stringify(sn);else if(vs.link.kind==='parent')window.parent.postMessage({gloop:1,snap:sn},location.origin)}
+  if(vs.link.kind==='net'){const l=vs.link;
+    if(l.gone||(l.oppAge!=null&&l.oppAge>12000))vsWin(vs.oppName+' left the match.');
+    else if(l.oppAge==null&&vs.t>15)vsWin(vs.oppName+" didn't connect.")}
+  if(vs.bot&&!over)botThink(dt)}
+
+function makeSnap(){const b=[];
+  for(const o of sim.blobs.values()){if(!o.n)continue;b.push([Math.round(o.cx),Math.round(o.cy),Math.round(radOf(o.n)*.92),o.stone?-1:o.level])}
+  return {s:score,p:pads.map(pd=>Math.round(Math.min(1,pd.p)*100)/100),q:vs.incoming.length+vs.drops.length,b}}
+function vsSnap(sn){if(!vs||!sn||!Array.isArray(sn.b))return;vs.oppSnap=sn;if(!BOT)$('oppname').textContent=vs.oppName+' · '+fmt(sn.s|0)}
+
+function vsMessage(m){
+  if(!vs||!m)return;
+  if(m.t==='atk'&&Array.isArray(m.s)){if(vs.ended)return;
+    for(const c of m.s.slice(0,30)){const k=Math.max(1,Math.min(5,c|0));vs.incoming.push({c:k,at:vs.t+WARN})}
+    blip(190,.16,'sawtooth',.05)}
+  else if(m.t==='lose'){if(!vs.ended)vsWin('')}
+  else if(m.t==='leave'){vs.oppLeft=true;if(!vs.ended)vsWin(vs.oppName+' left the match.');else if(!BOT){$('vsnote').textContent=vs.oppName+' left.';$('rematch').disabled=true}}
+  else if(m.t==='rematch'){vs.oppRe=true;if(vs.ended&&!BOT){if(vs.myRe)restartVs();else $('vsnote').textContent=vs.oppName+' wants a rematch!'}}}
+function vsLose(){if(vs.ended)return;vs.ended=true;over=true;grab=null;vs.link.send({t:'lose'});blip(200,.6,'sawtooth',.12);vsCard(false,'')}
+function vsWin(note){if(vs.ended)return;vs.ended=true;over=true;grab=null;blip(660,.3,'triangle',.1);setTimeout(()=>blip(990,.35,'triangle',.1),160);vsCard(true,note)}
+function vsCard(win,note){
+  if(BOT)return;vs.myRe=false;vs.oppRe=false;
+  $('vstitle').textContent=win?'You win!':'You lost';$('vstitle').className=win?'win':'';
+  $('vsline').textContent='vs '+vs.oppName+' · '+fmtTime(vs.t|0);$('vsscore').textContent=fmt(score);
+  $('vsnote').textContent=note||'';$('rematch').disabled=vs.oppLeft||vs.link.closed;
+  $('vsover').hidden=false;$('rematch').focus()}
+
+// ---------- merges, attacks, junk ----------
+function vsOnMerge(lv,hover,id,x,y){
+  if(vs.ended)return;
+  if(hover){blockIncoming(lv,x,y);return}   // merges up in the floating row block junk that's on its way
+  if(lv>=3)clearNear(id);                  // making an 8 or bigger clears stones near it
+  if(lv>=SHOCK){shockwave(id,lv,x,y);return}
+  const c=vs.chain||(vs.chain={lv:[],bonus:0});c.lv.push(lv);c.t=1.2+CHAIN_DELAY[lv];
+  if(lv>=10&&!vs.ms.has(lv)){vs.ms.add(lv);c.bonus++}}   // your first 1024, 2048 and 4096 each add a big stone
+function endChain(c){
+  // every merge after the first in a chain sends one stone, sized by what it made; a big single merge (256+) sends one too
+  const out=[];c.lv.forEach((l,k)=>{if(k>0||l>=8)out.push(stoneFor(l))});
+  for(let k=0;k<c.bonus;k++)out.push(Math.max(...c.lv)>=11?5:4);
+  if(out.length)sendJunk(out,c.lv.length>1?c.lv.length+' chain':'')}
+// the longer a match runs, the heavier every attack gets
+function margin(){return vs.t<60?1:vs.t<120?2:vs.t<180?3:4}
+function sendJunk(list,why){
+  list=list.slice().sort((a,b)=>b-a);
+  const m=margin(),want=Math.min(Math.round(6*m),Math.ceil(list.length*m));
+  while(list.length<want)list.push(list[list.length-1]);list=list.slice(0,want);
+  // chains always attack in full; only floating-row merges block incoming junk
+  const send=list;vs.link.send({t:'atk',s:send});
+  pops.push({x:W/2,y:150,t:-.2,txt:(why?why+' · ':'')+'sent '+send.length,big:send.length>=4})}
+function makeStone(cls,id){const b=sim.blobs.get(id),S=STONES[cls];b.level=-1000-id;b.stone=cls;b.hits=S.hits;b.dmg=0;b.ci=STONE_CI;return b}
+// junk shoots in from the top in its own lane (clear of the floating row and the last few stones),
+// then brakes just above the pile so it settles instead of shoving what's there
+function dropStone(cls){
+  const S=STONES[cls],r=radOf(S.n);let best=null;
+  for(let k=0;k<10;k++){const x=L+r+10+Math.random()*(R-L-2*r-20);let ok=true;
+    for(const b of sim.blobs.values())if(b.hover&&Math.abs(b.cx-x)<radOf(b.n)+r+6){ok=false;break}
+    if(!ok)continue;
+    const gap=Math.min(999,...vs.lastX.map(v=>Math.abs(v-x)));if(!best||gap>best.gap)best={x,gap}}
+  if(!best)return false;
+  const id=sim.addBlob(best.x,12+r*.7,0,S.n,SPACING,0,ENTRY),b=makeStone(cls,id);
+  b.age=0;b.fall=true;b.nopad=true;vs.lastX.push(best.x);if(vs.lastX.length>4)vs.lastX.shift();
+  blip(150,.12,'square',.035);return true}
+function steerStones(){
+  for(const b of sim.blobs.values()){if(!b.stone)continue;
+    if(b.fall){const r=radOf(b.n);let top=B;const X=sim.x,Y=sim.y,BL=sim.bl;
+      for(let i=0;i<sim.n;i++){if(BL[i]===b.id||Math.abs(X[i]-b.cx)>r||Y[i]<b.cy)continue;const o=sim.blobs.get(BL[i]);if(o&&!o.hover&&!o.fall&&Y[i]<top)top=Y[i]}
+      if(b.cy+r+45>top||b.age>2){b.fall=false;sim.setVel(b.id,0,1.2)}}
+    else if(b.nopad&&b.age>2)b.nopad=false}}
+// merging in the floating row knocks out incoming junk (shown along the top), oldest first;
+// bigger merges block more
+function blockIncoming(lv,x,y){
+  if(!vs.incoming.length)return;
+  let pw=lv<=4?lv:2*lv-4,n=0;
+  while(vs.incoming.length&&pw>0){pw-=STONES[vs.incoming[0].c].w;vs.incoming.shift();n++}
+  pops.push({x,y:y+45,t:-.1,txt:'blocked '+n});blip(620,.1,'triangle',.06)}
+// a merge in the pit makes every stone touching or near it disappear
+function clearNear(id){
+  const m=sim.blobs.get(id);if(!m)return;const X=sim.x,Y=sim.y,BL=sim.bl,n=sim.n;
+  // a just-merged gloop has no centre yet, so work it out from its particles
+  const mine=[];let mx=0,my=0;for(let i=0;i<n;i++)if(BL[i]===id){mine.push(i);mx+=X[i];my+=Y[i]}
+  if(!mine.length)return;mx/=mine.length;my/=mine.length;
+  const rm=radOf(mine.length),hits=[];
+  for(const st of sim.blobs.values()){if(!st.stone||Math.hypot(st.cx-mx,st.cy-my)>rm+radOf(st.n)+60)continue;
+    let hit=false;for(let i=0;i<n&&!hit;i++){if(BL[i]!==st.id)continue;for(const j of mine){const dx=X[i]-X[j],dy=Y[i]-Y[j];if(dx*dx+dy*dy<CLEAR2){hit=true;break}}}
+    if(hit)hits.push(st)}
+  for(const st of hits)hitStone(st);
+  if(hits.length)blip(760,.09,'triangle',.05)}
+// one hit: cracks it, breaks it into smaller stones, or clears it
+function hitStone(st){
+  st.hits--;st.dmg++;
+  if(st.hits>0){vs.rings.push({x:st.cx,y:st.cy,t:.35,r:radOf(st.n)*.6});return}
+  const into=STONES[st.stone].into;vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});
+  if(!into){sim.removeBlob(st.id);return}
+  const nid=sim.splitBlob(st.id);makeStone(into,st.id);if(nid)makeStone(into,nid)}
+function shockwave(id,lv,x,y){
+  addScore(val(lv),x,y);mergeSound(lv);sim.removeBlob(id);
+  for(const st of [...sim.blobs.values()])if(st.stone){vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});sim.removeBlob(st.id)}
+  vs.incoming.length=0;vs.drops.length=0;vs.chain=null;
+  for(const o of sim.blobs.values()){if(o.hover)continue;const dx=o.cx-x,dy=o.cy-y,d=Math.hypot(dx,dy)||1;sim.nudge(o.id,dx/d*.8,dy/d*.8-.4)}
+  vs.rings.push({x,y,t:0,r:420,big:1});pops.push({x:W/2,y:H/2-40,t:-.4,txt:'SHOCKWAVE!',big:true});
+  blip(110,.9,'sawtooth',.14);
+  sendJunk([5,5,4,4],'')}
+
+// ---------- drawing ----------
+function drawVsHud(c){
+  const q=vs.incoming;
+  if(q.length){const step=Math.min(28,(R-L-60)/q.length);let x=W/2-(q.length-1)*step/2;const soon=q[0].at-vs.t;
+    c.globalAlpha=soon<1?.55+.45*Math.abs(Math.sin(time*12)):1;
+    for(const it of q){const r=4+it.c*2.4;c.fillStyle=LOOK.stone;c.strokeStyle='#ff5a6a';c.lineWidth=2.5;c.beginPath();c.arc(x,26,r,0,7);c.fill();c.stroke();x+=step}
+    c.globalAlpha=1}
+  for(const r of vs.rings){const k=r.t;c.strokeStyle=`rgba(255,255,255,${(1-k)*.75})`;c.lineWidth=r.big?14*(1-k)+2:4;
+    c.beginPath();c.arc(r.x,r.y,r.big?r.r*k:r.r*(.6+k*.8),0,7);c.stroke()}
+  if(vs.count>0){const n=Math.ceil(vs.count),f=vs.count-Math.floor(vs.count);c.save();
+    c.font=`${90+f*50}px "Bagel Fat One", sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=12;c.strokeStyle=LOOK.dot;c.fillStyle=LOOK.score;
+    c.globalAlpha=Math.min(1,f*2+.3);c.strokeText(n,W/2,H/2);c.fillText(n,W/2,H/2);c.restore()}}
+function drawOpp(){
+  const cv=$('oppcv'),w=cv.width,h=cv.height;if(!w||!h)return;const c=cv.getContext('2d'),k=Math.min(w/W,h/H);
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.setTransform(k,0,0,k,(w-W*k)/2,(h-H*k)/2);
+  c.fillStyle=LOOK.frame;c.beginPath();c.roundRect?c.roundRect(0,0,W,H,34):c.rect(0,0,W,H);c.fill();
+  pitPath(c);c.closePath();c.fillStyle=LOOK.floor;c.fill();pitPath(c);c.strokeStyle=LOOK.edge;c.lineWidth=10;c.lineJoin='round';c.stroke();
+  const sn=vs.oppSnap;c.textAlign='center';c.textBaseline='middle';
+  if(!sn){c.fillStyle=LOOK.edge;c.font='90px "Bagel Fat One", sans-serif';c.fillText('…',W/2,H/2);return}
+  sn.p.forEach((p,i)=>{c.fillStyle=p>=1?'#ff5a6a':`hsl(${LOOK.padHue*(1-p)},${30+50*p}%,${LOOK.padLight}%)`;c.beginPath();c.arc(i?R:L,PADY,PADR*1.2,0,7);c.fill()});
+  for(const [x,y,r,lv] of sn.b){c.fillStyle=lv<0?LOOK.stone:COLORS[Math.min(lv,LEVELS-1)];c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+  c.fillStyle='#fff';
+  for(const [x,y,r,lv] of sn.b)if(r>40&&lv>=0){c.font=Math.min(110,r*.9)+'px "Bagel Fat One", sans-serif';c.fillText(label(lv),x,y)}
+  if(sn.q){c.fillStyle='#ff5a6a';c.font='80px "Bagel Fat One", sans-serif';c.fillText('+'+sn.q,W/2,70)}
+  if(vs.ended){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(0,0,W,H)}}
+
+// ---------- the bot's brain (runs inside the bot frame) ----------
+// levels differ in speed, aim, and how much they plan chains
+const BOTS={easy:{every:3.2,err:42,rand:.4,chain:0,pow:.62},normal:{every:2,err:20,rand:.15,chain:.4,pow:.75},
+            hard:{every:1.15,err:8,rand:.04,chain:1,pow:.88},extreme:{every:.6,err:3,rand:0,chain:1.6,pow:1}};
+let botT=1.2;
+function surfaceAt(xq){let top=B;const X=sim.x,Y=sim.y,BL=sim.bl;for(let i=0;i<sim.n;i++){if(Math.abs(X[i]-xq)>18)continue;const b=sim.blobs.get(BL[i]);if(b&&!b.hover&&Y[i]<top)top=Y[i]}return top}
+function botThink(dt){
+  const P=BOTS[BOT]||BOTS.normal;if((botT-=dt)>0)return;botT=P.every*(.75+Math.random()*.5);
+  sim.stats();const row=hovering().filter(b=>b.age>.4);if(!row.length){botT=.2;return}
+  const pit=[...sim.blobs.values()].filter(b=>!b.hover&&b.n&&b.age>.6);
+  const dist=(a,b)=>Math.hypot(a.cx-b.cx,a.cy-b.cy);
+  const near=(t,lv)=>pit.find(o=>o!==t&&!o.stone&&o.level===lv&&dist(o,t)<radOf(o.n)+radOf(t.n)+28);
+  const stonesBy=t=>pit.filter(o=>o.stone&&dist(o,t)<radOf(o.n)+radOf(t.n)+24).length;
+  const blockers=(h,t)=>{let k=0;const vx=t.cx-h.cx,vy=t.cy-h.cy,l2=vx*vx+vy*vy||1;
+    for(const o of pit){if(o===t)continue;const u=Math.max(0,Math.min(1,((o.cx-h.cx)*vx+(o.cy-h.cy)*vy)/l2));if(u>.92)continue;
+      if(Math.hypot(o.cx-(h.cx+vx*u),o.cy-(h.cy+vy*u))<radOf(o.n)*.75+radOf(h.n)*.4)k++}return k};
+  let best=null;
+  for(const h of row)for(const t of pit){if(t.stone||t.level!==h.level)continue;
+    let s=100+h.level*6-blockers(h,t)*45-(t.cy-150)*.04;
+    if(P.chain){const n1=near(t,t.level+1);if(n1){s+=50*P.chain;if(near(n1,t.level+2))s+=35*P.chain}s+=stonesBy(t)*12*P.chain}
+    if(!best||s>best.s)best={h,s,x:t.cx,y:t.cy-radOf(t.n)*.25}}
+  if(!best||best.s<40||Math.random()<P.rand){
+    // nothing to match: put the smallest floating gloop next to its double, or in the lowest spot
+    const h=row.reduce((a,b)=>b.level<a.level?b:a);
+    const dbl=pit.filter(b=>!b.stone&&b.level===h.level+1).sort((a,b)=>a.cy-b.cy)[0];
+    if(dbl&&Math.random()>P.rand)best={h,x:dbl.cx,y:dbl.cy-radOf(dbl.n)};
+    else{let bx=W/2,by=0;for(let k=0;k<9;k++){const xq=L+50+k*(R-L-100)/8,sy=surfaceAt(xq);if(sy>by){by=sy;bx=xq}}best={h,x:bx,y:by-30}}}
+  const h=best.h,tx=best.x+(Math.random()-.5)*2*P.err,ty=best.y+(Math.random()-.5)*2*P.err;
+  let dx=tx-h.cx,dy=ty-h.cy;const sp=MAXFLING*P.pow,steps=(Math.hypot(dx,dy)||1)/sp;
+  dy-=.5*.013*steps*steps*.6;   // aim a little high to allow for gravity
+  const m=Math.hypot(dx,dy)||1;launch(h,dx/m*sp,dy/m*sp)}
+
+// cracks on a damaged stone: a few jagged lines from near the middle, the same pattern every frame
+function drawCracks(c,b){
+  const r=radOf(b.n)*.78,max=STONES[b.stone].hits,lines=Math.min(6,Math.round(b.dmg*(max>2?1.5:2)));
+  let seed=b.id*9301+49297;const rnd=()=>((seed=(seed*9301+49297)%233280)/233280);
+  c.save();c.strokeStyle='rgba(8,10,16,.8)';c.lineWidth=2.6;c.lineCap='round';c.lineJoin='round';
+  for(let k=0;k<lines;k++){let a=rnd()*6.283,x=b.cx+(rnd()-.5)*r*.3,y=b.cy+(rnd()-.5)*r*.3;c.beginPath();c.moveTo(x,y);
+    for(let s=1;s<=3;s++){a+=(rnd()-.5)*1.1;const len=r*(.22+rnd()*.14);x+=Math.cos(a)*len;y+=Math.sin(a)*len;c.lineTo(x,y)}c.stroke()}
+  c.restore()}
+
+// ---------- how to play (shown the first time you open Multiplayer; the ? button brings it back) ----------
+const HOWTO=[
+  {t:'Shoot gloops',x:'Drag a gloop from the top row and let go to shoot it. When two gloops with the same number touch, they merge into one.'},
+  {t:'Chains attack',x:'When a merge sets off more merges, that’s a chain. Every extra merge in a chain sends a stone to your opponent. Bigger merges send bigger stones.'},
+  {t:'Break stones',x:'Make an 8 or bigger right next to a stone to hit it. Small stones break in one hit. Bigger ones crack first, then split into smaller stones.'},
+  {t:'Block from the top',x:'Stones on their way to you show as dots at the top. Merge two gloops in the top row to knock them out before they land.'},
+  {t:'Outlast them',x:'If both side pads fill up, you lose. Last one standing wins! Make an 8192 to set off a shockwave that clears every stone in your pit.'}];
+let howI=0,howFrom=null;
+function gl(x,y,r,l,extra){return `<g ${extra||''}><circle cx="${x}" cy="${y}" r="${r}" fill="${COLORS[l]}"/><ellipse cx="${x-r*.3}" cy="${y-r*.38}" rx="${r*.28}" ry="${r*.16}" fill="#fff" opacity=".35"/>`+
+  `<text x="${x}" y="${y+r*.36}" font-size="${r*1.02}" text-anchor="middle" fill="#fff" stroke="rgba(25,15,40,.55)" stroke-width="${r*.12}" paint-order="stroke" font-family="Bagel Fat One, sans-serif">${label(l)}</text></g>`}
+function rock(x,y,r,cracks){let s=`<circle cx="${x}" cy="${y}" r="${r}" fill="${LOOK.stone}"/><ellipse cx="${x-r*.3}" cy="${y-r*.4}" rx="${r*.25}" ry="${r*.14}" fill="#fff" opacity=".18"/>`;
+  if(cracks)s+=`<path d="M${x-r*.05} ${y-r*.1} l${r*.22} ${-r*.3} l${r*.14} ${r*.08} l${r*.2} ${-r*.28} M${x-r*.05} ${y-r*.1} l${-r*.3} ${r*.12} l${r*.06} ${r*.2} l${-r*.26} ${r*.14} M${x-r*.05} ${y-r*.1} l${r*.1} ${r*.32} l${-r*.08} ${r*.24}" stroke="rgba(8,10,16,.85)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return s}
+function pitSvg(x,y,w,h,pads){const c=h*.12;let s=`<path d="M${x} ${y} V${y+h-c} L${x+c} ${y+h} H${x+w-c} L${x+w} ${y+h-c} V${y}" fill="${LOOK.floor}" stroke="${LOOK.edge}" stroke-width="3" stroke-linejoin="round"/>`;
+  if(pads)for(const px of [x,x+w])s+=`<circle cx="${px}" cy="${y+h*.24}" r="${h*.07}" fill="${pads==='red'?'#ff5a6a':COLORS[0]}"/>`;return s}
+const arrow=(x1,y1,x2,y2,col)=>`<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${col||LOOK.score}" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round" marker-end="url(#ah)"/>`;
+function howtoArt(k){
+  const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="${LOOK.score}"/></marker></defs>`;
+  let b='';
+  if(k===0){b=pitSvg(40,10,160,140,1)+gl(88,30,12,1)+gl(114,30,10,0)+gl(142,30,13,2)+arrow(88,45,118,104)+gl(132,124,15,1)+gl(70,128,14,4)+gl(172,128,14,3);
+    b+=`<text x="208" y="62" font-size="15" fill="${LOOK.score}" font-family="Bagel Fat One, sans-serif" text-anchor="middle">2+2</text><text x="208" y="82" font-size="17" fill="${LOOK.score}" font-family="Bagel Fat One, sans-serif" text-anchor="middle">= 4</text>`}
+  else if(k===1){b=gl(30,62,13,1)+arrow(46,62,62,62)+gl(78,62,15,2)+arrow(96,62,112,62)+gl(130,62,17,3)+
+      `<text x="80" y="104" font-size="14" fill="${LOOK.score}" text-anchor="middle" font-family="Bagel Fat One, sans-serif">3 chain!</text>`+pitSvg(168,28,58,112,1)+
+      rock(186,124,8)+rock(205,126,10)+rock(196,62,7)+arrow(150,62,182,62,'#ff5a6a')}
+  else if(k===2){b=pitSvg(40,10,160,140,1)+rock(102,112,24,1)+gl(146,116,17,3)+rock(78,138,9)+gl(176,132,13,4)+
+      `<path d="M126 100 l-6 -9 M128 114 l-10 0 M126 128 l-6 9" stroke="${LOOK.score}" stroke-width="3" stroke-linecap="round"/>`}
+  else if(k===3){b=pitSvg(40,10,160,140,1);for(let i=0;i<5;i++){const x=88+i*16;b+=`<circle cx="${x}" cy="22" r="5" fill="${LOOK.stone}" stroke="#ff5a6a" stroke-width="2"/>`;
+      if(i<2)b+=`<path d="M${x-6} 16 l12 12 M${x+6} 16 l-12 12" stroke="${LOOK.score}" stroke-width="2.5" stroke-linecap="round"/>`}
+    b+=gl(104,46,11,0)+gl(126,46,11,0)+`<text x="160" y="50" font-size="13" fill="${LOOK.score}" font-family="Bagel Fat One, sans-serif">blocked!</text>`+gl(80,128,14,3)+gl(150,130,13,2)}
+  else{b=pitSvg(40,10,160,140,'red');for(let r=0;r<4;r++)for(let i=0;i<7;i++)b+=rock(56+i*21+(r%2)*9,138-r*20,10);
+    b+=gl(120,48,13,1)+`<text x="120" y="88" font-size="22" fill="#ff5a6a" text-anchor="middle" font-family="Bagel Fat One, sans-serif" stroke="${LOOK.floor}" stroke-width="5" paint-order="stroke">Full = out</text>`}
+  return `<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg">${defs}${b}</svg>`}
+function paintHowto(){
+  const h=HOWTO[howI];$('howstep').textContent=(howI+1)+' of '+HOWTO.length;$('howtitle').textContent=h.t;$('howtext').textContent=h.x;$('howart').innerHTML=howtoArt(howI);
+  $('howdots').innerHTML=HOWTO.map((_,k)=>`<i class="${k===howI?'on':''}"></i>`).join('');
+  $('howprev').disabled=howI===0;const last=howI===HOWTO.length-1;$('hownext').textContent=last?'Let’s play':'›';$('hownext').classList.toggle('wide',last);
+  $('hownext').setAttribute('aria-label',last?'Close how to play':'Next')}
+function openHowto(){howFrom=document.activeElement;howI=0;$('howto').hidden=false;paintHowto();$('hownext').focus()}
+function closeHowto(){$('howto').hidden=true;try{localStorage.setItem('gloop-howto','1')}catch(e){}if(howFrom&&howFrom.focus)howFrom.focus()}
+function howGo(d){const n=howI+d;if(n>=HOWTO.length){closeHowto();return}if(n<0)return;howI=n;paintHowto()}
+$('hownext').onclick=()=>howGo(1);$('howprev').onclick=()=>howGo(-1);$('howclose').onclick=closeHowto;
+for(const b of document.querySelectorAll('[data-howto]'))b.onclick=openHowto;
+$('howto').addEventListener('keydown',e=>{if(e.key==='ArrowRight')howGo(1);else if(e.key==='ArrowLeft')howGo(-1);else if(e.key==='Escape')closeHowto()});
+{let sx=null;const hc=$('howcard');
+  hc.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX});
+  hc.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)howGo(dx<0?1:-1)});
+  hc.addEventListener('pointercancel',()=>{sx=null})}
+
+if(BOT){fit();reset();setInterval(()=>frame(performance.now()),1000/60);botBoot()}
+else{fit();reset();requestAnimationFrame(frame);loadSaves()}
 })();
 </script>
 
