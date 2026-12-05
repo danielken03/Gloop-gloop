@@ -111,7 +111,6 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .card .joinrow button{width:auto;flex:none}
 .card .roomcode{font-family:var(--display);font-size:2.8rem;letter-spacing:.12em;color:var(--accent);line-height:1}
 .card .waitbig{font-family:var(--display);font-size:1.4rem;color:var(--ink)}
-.card .seg.bots button{padding:7px 11px;font-size:.85rem}
 .mpsep{width:100%;height:2px;background:var(--pit-edge);border-radius:2px;margin:6px 0 0;opacity:.7}
 #vsover .card h2.win{color:#8be9a0}
 .opp{grid-area:opp;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
@@ -120,6 +119,10 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 body.vs header{grid-template-columns:1fr auto auto;grid-template-areas:"title stats opp" "btns btns opp"}
 @media (max-width:560px){body.vs header{grid-template-columns:1fr auto;grid-template-areas:"title opp" "stats opp" "btns opp"}#oppcv{width:66px;height:85px}}
 .mpcard .col,.mpcard .nameform{width:100%;min-width:0}
+.botslider{width:100%;display:flex;flex-direction:column;gap:4px}
+.botslider input{width:100%;accent-color:var(--accent);height:28px;margin:0;cursor:pointer}
+.botslider .ticks{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--muted)}
+.botslider .ticks span.on{color:var(--accent)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -238,13 +241,11 @@ body.vs header{grid-template-columns:1fr auto auto;grid-template-areas:"title st
         </div>
         <div class="mpsep"></div>
         <p class="label" id="botlabel">Play a bot</p>
-        <div class="seg bots" role="radiogroup" aria-label="Bot difficulty">
-          <button id="boteasy" type="button" role="radio" aria-checked="false">Easy</button>
-          <button id="botnormal" type="button" role="radio" aria-checked="true">Normal</button>
-          <button id="bothard" type="button" role="radio" aria-checked="false">Hard</button>
-          <button id="botextreme" type="button" role="radio" aria-checked="false">Extreme</button>
+        <div class="botslider">
+          <input id="botrange" type="range" min="0" max="3" step="1" value="1" aria-label="Bot difficulty" aria-valuetext="Normal">
+          <div class="ticks" aria-hidden="true"><span>Easy</span><span>Normal</span><span>Hard</span><span>Extreme</span></div>
         </div>
-        <div class="col"><button id="playbot" type="button" class="ghost">Play bot</button></div>
+        <div class="col"><button id="playbot" type="button" class="ghost">Play Normal bot</button></div>
         <p class="note" id="mpnote" aria-live="polite"></p>
         <button id="mpback" type="button" class="ghost">Back</button>
       </div>
@@ -335,7 +336,7 @@ function createSim(cfg){
     for(let i=0;i<n;i++){
       const ivx=x[i]-px[i],ivy=y[i]-py[i];let hx=0,hy=0,hit=0;
       for(const pl of planes){const s=pl[0]*x[i]+pl[1]*y[i]-pl[2];if(s<WALLPAD){x[i]+=pl[0]*(WALLPAD-s);y[i]+=pl[1]*(WALLPAD-s);const vn=ivx*pl[0]+ivy*pl[1];if(vn<0){hx-=pl[0]*vn;hy-=pl[1]*vn;hit=1}}}
-      for(const cc of circles){const dx=x[i]-cc.x,dy=y[i]-cc.y,d2=dx*dx+dy*dy,rr=cc.r+2+WALLPAD,rz=cc.zone||cc.r+20;if(d2<rz*rz)cc.cnt++;if(d2<rr*rr){const d=Math.sqrt(d2)||.01,nx=dx/d,ny=dy/d,pen=rr-d;
+      for(const cc of circles){const dx=x[i]-cc.x,dy=y[i]-cc.y,d2=dx*dx+dy*dy,rr=cc.r+2+WALLPAD,rz=cc.zone||cc.r+20;if(d2<rz*rz&&!blobs.get(bl[i]).nopad)cc.cnt++;if(d2<rr*rr){const d=Math.sqrt(d2)||.01,nx=dx/d,ny=dy/d,pen=rr-d;
         cc.press+=pen;x[i]+=nx*pen;y[i]+=ny*pen;const vn=ivx*nx+ivy*ny;if(vn<0){hx-=nx*vn;hy-=ny*vn;hit=1}}}
       let nvx=x[i]-px[i],nvy=y[i]-py[i];
       if(hit){ // slick walls: keep the sliding motion and bounce a little off the wall
@@ -813,7 +814,7 @@ function drawFg(){
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
   for(const b of sim.blobs.values()){const fs=Math.min(54,12+Math.sqrt(b.n)*2.1);
     c.font=`${fs}px "Bagel Fat One", sans-serif`;c.lineWidth=fs*.22;c.strokeStyle=`rgba(${LOOK.line},.85)`;c.fillStyle='#fff';
-    if(b.stone)continue;   // junk stones carry no number
+    if(b.stone){if(b.dmg)drawCracks(c,b);continue}   // junk shows damage as cracks, no number
     const t=label(b.level);c.strokeText(t,b.cx,b.cy+1);c.fillText(t,b.cx,b.cy+1)}
   if(vs)drawVsHud(c);
   c.font='20px "Bagel Fat One", sans-serif';
@@ -989,8 +990,11 @@ const BOTDRAW=BOT&&new URLSearchParams(location.search).has('draw');   // for te
 const MP_URL='/api/mp';
 let vs=null;
 const STONE_CI=LEVELS;                 // colour slot for junk stones
-// junk stones by class: particles (the size of a 1, 4, 16, 32 and 128), hits to clear, weight (for blocking)
-const STONES=[null,{n:COUNT_BASE[0],hp:1,w:1},{n:COUNT_BASE[2],hp:1,w:2},{n:COUNT_BASE[4],hp:2,w:4},{n:COUNT_BASE[5],hp:2,w:6},{n:COUNT_BASE[7],hp:3,w:12}];
+// junk stones by class: particles (the size of a 1, 4, 16, 32 and 128), weight (for blocking),
+// hits before it breaks, and what it breaks into (two of that class; none = gone)
+// small stones go in 1 hit; medium take 2 and split into two smalls; large take 4 and split into two mediums
+const STONES=[null,{n:COUNT_BASE[0],w:1,hits:1},{n:COUNT_BASE[2],w:2,hits:1},{n:COUNT_BASE[4],w:4,hits:2,into:2},{n:COUNT_BASE[5],w:6,hits:2,into:2},{n:COUNT_BASE[7],w:12,hits:4,into:4}];
+const ENTRY=8;           // junk shoots in this fast (px per step), then slows right before it reaches the pile
 const stoneFor=l=>l<=3?1:l<=5?2:l<=7?3:l<=10?4:5;   // what a merge that made 2^l sends
 const SHOCK=13;          // making an 8192 pops it and sets off a shockwave
 const WARN=3;            // seconds of warning before junk lands
@@ -1030,8 +1034,11 @@ $('mpback').onclick=()=>{stopWaiting(true);showMenu()};
 $('mpname').addEventListener('change',saveName);
 let botLevel='normal';try{botLevel=localStorage.getItem('gloop-bot')||'normal'}catch(e){}
 const BOTNAMES={easy:'Easy',normal:'Normal',hard:'Hard',extreme:'Extreme'};
-function paintBots(){for(const k in BOTNAMES)$('bot'+k).setAttribute('aria-checked',botLevel===k?'true':'false')}
-for(const k in BOTNAMES)$('bot'+k).onclick=()=>{botLevel=k;try{localStorage.setItem('gloop-bot',k)}catch(e){}paintBots()};
+const BOTKEYS=Object.keys(BOTNAMES);if(!BOTNAMES[botLevel])botLevel='normal';
+function paintBots(){const i=BOTKEYS.indexOf(botLevel),r=$('botrange');r.value=i;r.setAttribute('aria-valuetext',BOTNAMES[botLevel]);
+  [...document.querySelectorAll('.botslider .ticks span')].forEach((s,k)=>s.classList.toggle('on',k===i));
+  $('playbot').textContent='Play '+BOTNAMES[botLevel]+' bot'}
+$('botrange').addEventListener('input',()=>{botLevel=BOTKEYS[+$('botrange').value]||'normal';try{localStorage.setItem('gloop-bot',botLevel)}catch(e){}paintBots()});
 
 // ---------- finding a match ----------
 let waiting=null;
@@ -1070,7 +1077,7 @@ $('playbot').onclick=()=>{
   stopWaiting(true);saveName();$('mpnote').textContent='Starting the bot…';$('playbot').disabled=true;
   const lvl=botLevel,l=botLink(lvl);
   const fail=setTimeout(()=>{l.close();$('playbot').disabled=false;$('mpnote').textContent='The bot could not start. Try again.'},10000);
-  l.onready=()=>{clearTimeout(fail);$('playbot').disabled=false;$('mpnote').textContent='';l.send({t:'start'});startVs(l,'Bot · '+BOTNAMES[lvl],{botLevel:lvl})}};
+  l.onready=()=>{clearTimeout(fail);$('playbot').disabled=false;paintBots();$('mpnote').textContent='';l.send({t:'start'});startVs(l,'Bot · '+BOTNAMES[lvl],{botLevel:lvl})}};
 
 // ---------- links to the other player ----------
 // over the server: poll a few times a second, sending my messages and picking up theirs
@@ -1113,7 +1120,7 @@ window.addEventListener('pagehide',()=>{if(vs&&vs.link.kind==='net'&&!vs.link.cl
 function startVs(link,oppName,opt){
   difficulty='normal';
   vs={link,oppName:oppName||'Opponent',bot:opt.bot||null,botLevel:opt.botLevel||null,count:3,t:0,incoming:[],drops:[],dropT:0,chain:null,ms:new Set(),
-      ended:false,oppSnap:null,snapT:0,rings:[],myRe:false,oppRe:false,oppLeft:false};
+      ended:false,oppSnap:null,snapT:0,rings:[],lastX:[],myRe:false,oppRe:false,oppLeft:false};
   reset();
   if(!BOT){hideAll();document.body.classList.add('vs');$('opp').hidden=false;$('oppname').textContent=vs.oppName;$('leave').hidden=false;$('saveexit').hidden=true;$('lbbtn').hidden=true;
     $('beststat').hidden=true;$('modelabel').textContent='Time';$('mode').textContent='0:00';fit()}
@@ -1141,7 +1148,8 @@ function vsFrame(dt){
   if(vs.chain&&(vs.chain.t-=dt)<=0){const c=vs.chain;vs.chain=null;endChain(c)}
   // junk lands after its warning time, a few at a time
   for(let i=0;i<vs.incoming.length;)if(vs.incoming[i].at<=vs.t)vs.drops.push(vs.incoming.splice(i,1)[0].c);else i++;
-  if(vs.drops.length&&(vs.dropT-=dt)<=0){vs.dropT=dropStone(vs.drops[0])?(vs.drops.shift(),.14):.05}
+  if(vs.drops.length&&(vs.dropT-=dt)<=0){vs.dropT=dropStone(vs.drops[0])?(vs.drops.shift(),.12):.05}
+  steerStones();
   // send a rough picture of my pit about twice a second
   if((vs.snapT-=dt)<=0){vs.snapT=.5;const sn=makeSnap();
     if(vs.link.kind==='net')vs.link.snap=JSON.stringify(sn);else if(vs.link.kind==='parent')window.parent.postMessage({gloop:1,snap:sn},location.origin)}
@@ -1151,7 +1159,7 @@ function vsFrame(dt){
   if(vs.bot&&!over)botThink(dt)}
 
 function makeSnap(){const b=[];
-  for(const o of sim.blobs.values()){if(!o.n)continue;b.push([Math.round(o.cx),Math.round(o.cy),Math.round(radOf(o.n)*.92),o.stone?-o.stone:o.level])}
+  for(const o of sim.blobs.values()){if(!o.n)continue;b.push([Math.round(o.cx),Math.round(o.cy),Math.round(radOf(o.n)*.92),o.stone?-1:o.level])}
   return {s:score,p:pads.map(pd=>Math.round(Math.min(1,pd.p)*100)/100),q:vs.incoming.length+vs.drops.length,b}}
 function vsSnap(sn){if(!vs||!sn||!Array.isArray(sn.b))return;vs.oppSnap=sn;if(!BOT)$('oppname').textContent=vs.oppName+' · '+fmt(sn.s|0)}
 
@@ -1194,15 +1202,25 @@ function sendJunk(list,why){
   // chains always attack in full; only floating-row merges block incoming junk
   const send=list;vs.link.send({t:'atk',s:send});
   pops.push({x:W/2,y:150,t:-.2,txt:(why?why+' · ':'')+'sent '+send.length,big:send.length>=4})}
+function makeStone(cls,id){const b=sim.blobs.get(id),S=STONES[cls];b.level=-1000-id;b.stone=cls;b.hits=S.hits;b.dmg=0;b.ci=STONE_CI;return b}
+// junk shoots in from the top in its own lane (clear of the floating row and the last few stones),
+// then brakes just above the pile so it settles instead of shoving what's there
 function dropStone(cls){
-  const S=STONES[cls],r=radOf(S.n);
-  // land in open space under the floating row
-  for(let k=0;k<6;k++){const x=L+r+8+Math.random()*(R-L-2*r-16),y=HY+r*.6+20;let ok=true;
-    for(const b of sim.blobs.values())if(b.hover&&Math.hypot(b.cx-x,b.cy-y)<radOf(b.n)+r*.8){ok=false;break}
+  const S=STONES[cls],r=radOf(S.n);let best=null;
+  for(let k=0;k<10;k++){const x=L+r+10+Math.random()*(R-L-2*r-20);let ok=true;
+    for(const b of sim.blobs.values())if(b.hover&&Math.abs(b.cx-x)<radOf(b.n)+r+6){ok=false;break}
     if(!ok)continue;
-    const id=sim.addBlob(x,y,0,S.n,SPACING,(Math.random()-.5)*.6,1.4),b=sim.blobs.get(id);
-    b.level=-1000-id;b.stone=S.hp;b.ci=STONE_CI;b.age=0;blip(150,.12,'square',.035);return true}
-  return false}
+    const gap=Math.min(999,...vs.lastX.map(v=>Math.abs(v-x)));if(!best||gap>best.gap)best={x,gap}}
+  if(!best)return false;
+  const id=sim.addBlob(best.x,12+r*.7,0,S.n,SPACING,0,ENTRY),b=makeStone(cls,id);
+  b.age=0;b.fall=true;b.nopad=true;vs.lastX.push(best.x);if(vs.lastX.length>4)vs.lastX.shift();
+  blip(150,.12,'square',.035);return true}
+function steerStones(){
+  for(const b of sim.blobs.values()){if(!b.stone)continue;
+    if(b.fall){const r=radOf(b.n);let top=B;const X=sim.x,Y=sim.y,BL=sim.bl;
+      for(let i=0;i<sim.n;i++){if(BL[i]===b.id||Math.abs(X[i]-b.cx)>r||Y[i]<b.cy)continue;const o=sim.blobs.get(BL[i]);if(o&&!o.hover&&!o.fall&&Y[i]<top)top=Y[i]}
+      if(b.cy+r+45>top||b.age>2){b.fall=false;sim.setVel(b.id,0,1.2)}}
+    else if(b.nopad&&b.age>2)b.nopad=false}}
 // merging in the floating row knocks out incoming junk (shown along the top), oldest first;
 // bigger merges block more
 function blockIncoming(lv,x,y){
@@ -1220,8 +1238,15 @@ function clearNear(id){
   for(const st of sim.blobs.values()){if(!st.stone||Math.hypot(st.cx-mx,st.cy-my)>rm+radOf(st.n)+60)continue;
     let hit=false;for(let i=0;i<n&&!hit;i++){if(BL[i]!==st.id)continue;for(const j of mine){const dx=X[i]-X[j],dy=Y[i]-Y[j];if(dx*dx+dy*dy<CLEAR2){hit=true;break}}}
     if(hit)hits.push(st)}
-  for(const st of hits){vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});sim.removeBlob(st.id)}
+  for(const st of hits)hitStone(st);
   if(hits.length)blip(760,.09,'triangle',.05)}
+// one hit: cracks it, breaks it into smaller stones, or clears it
+function hitStone(st){
+  st.hits--;st.dmg++;
+  if(st.hits>0){vs.rings.push({x:st.cx,y:st.cy,t:.35,r:radOf(st.n)*.6});return}
+  const into=STONES[st.stone].into;vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});
+  if(!into){sim.removeBlob(st.id);return}
+  const nid=sim.splitBlob(st.id);makeStone(into,st.id);if(nid)makeStone(into,nid)}
 function shockwave(id,lv,x,y){
   addScore(val(lv),x,y);mergeSound(lv);sim.removeBlob(id);
   for(const st of [...sim.blobs.values()])if(st.stone){vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});sim.removeBlob(st.id)}
@@ -1288,6 +1313,15 @@ function botThink(dt){
   let dx=tx-h.cx,dy=ty-h.cy;const sp=MAXFLING*P.pow,steps=(Math.hypot(dx,dy)||1)/sp;
   dy-=.5*.013*steps*steps*.6;   // aim a little high to allow for gravity
   const m=Math.hypot(dx,dy)||1;launch(h,dx/m*sp,dy/m*sp)}
+
+// cracks on a damaged stone: a few jagged lines from near the middle, the same pattern every frame
+function drawCracks(c,b){
+  const r=radOf(b.n)*.78,max=STONES[b.stone].hits,lines=Math.min(6,Math.round(b.dmg*(max>2?1.5:2)));
+  let seed=b.id*9301+49297;const rnd=()=>((seed=(seed*9301+49297)%233280)/233280);
+  c.save();c.strokeStyle='rgba(8,10,16,.8)';c.lineWidth=2.6;c.lineCap='round';c.lineJoin='round';
+  for(let k=0;k<lines;k++){let a=rnd()*6.283,x=b.cx+(rnd()-.5)*r*.3,y=b.cy+(rnd()-.5)*r*.3;c.beginPath();c.moveTo(x,y);
+    for(let s=1;s<=3;s++){a+=(rnd()-.5)*1.1;const len=r*(.22+rnd()*.14);x+=Math.cos(a)*len;y+=Math.sin(a)*len;c.lineTo(x,y)}c.stroke()}
+  c.restore()}
 
 if(BOT){fit();reset();setInterval(()=>frame(performance.now()),1000/60);botBoot()}
 else{fit();reset();requestAnimationFrame(frame);loadSaves()}
