@@ -813,8 +813,7 @@ function drawFg(){
   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
   for(const b of sim.blobs.values()){const fs=Math.min(54,12+Math.sqrt(b.n)*2.1);
     c.font=`${fs}px "Bagel Fat One", sans-serif`;c.lineWidth=fs*.22;c.strokeStyle=`rgba(${LOOK.line},.85)`;c.fillStyle='#fff';
-    if(b.stone){const r=Math.max(9,fs*.5);c.fillStyle='rgba(12,14,20,.82)';c.beginPath();c.arc(b.cx,b.cy,r,0,7);c.fill();   // junk: hits-left in a dark badge
-      c.font=`${Math.round(r*1.25)}px "Bagel Fat One", sans-serif`;c.fillStyle='#c9cddb';c.fillText(String(b.stone),b.cx,b.cy+1);continue}
+    if(b.stone)continue;   // junk stones carry no number
     const t=label(b.level);c.strokeText(t,b.cx,b.cy+1);c.fillText(t,b.cx,b.cy+1)}
   if(vs)drawVsHud(c);
   c.font='20px "Bagel Fat One", sans-serif';
@@ -995,7 +994,7 @@ const STONES=[null,{n:COUNT_BASE[0],hp:1,w:1},{n:COUNT_BASE[2],hp:1,w:2},{n:COUN
 const stoneFor=l=>l<=3?1:l<=5?2:l<=7?3:l<=10?4:5;   // what a merge that made 2^l sends
 const SHOCK=13;          // making an 8192 pops it and sets off a shockwave
 const WARN=3;            // seconds of warning before junk lands
-const CRACK2=(24*1.35)**2;
+const CLEAR2=(24*2.2)**2;   // a merge clears every stone within about two gloop-bits of it
 const fmtTime=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 
 // ---------- who am I ----------
@@ -1175,8 +1174,9 @@ function vsCard(win,note){
 
 // ---------- merges, attacks, junk ----------
 function vsOnMerge(lv,hover,id,x,y){
-  if(hover||vs.ended)return;          // merges up in the floating row don't attack or crack anything
-  crackNear(id);
+  if(vs.ended)return;
+  if(hover){blockIncoming(lv,x,y);return}   // merges up in the floating row block junk that's on its way
+  clearNear(id);
   if(lv>=SHOCK){shockwave(id,lv,x,y);return}
   const c=vs.chain||(vs.chain={lv:[],bonus:0});c.lv.push(lv);c.t=1.2+CHAIN_DELAY[lv];
   if(lv>=10&&!vs.ms.has(lv)){vs.ms.add(lv);c.bonus++}}   // your first 1024, 2048 and 4096 each add a big stone
@@ -1186,7 +1186,7 @@ function endChain(c){
   for(let k=0;k<c.bonus;k++)out.push(Math.max(...c.lv)>=11?5:4);
   if(out.length)sendJunk(out,c.lv.length>1?c.lv.length+' chain':'')}
 // the longer a match runs, the heavier every attack gets
-function margin(){return vs.t<60?1:vs.t<120?1.5:vs.t<180?2:vs.t<240?3:4}
+function margin(){return vs.t<60?1:vs.t<120?2:vs.t<180?3:4}
 function sendJunk(list,why){
   list=list.slice().sort((a,b)=>b-a);
   const m=margin(),want=Math.min(Math.round(6*m),Math.ceil(list.length*m));
@@ -1207,19 +1207,23 @@ function dropStone(cls){
     const id=sim.addBlob(x,y,0,S.n,SPACING,(Math.random()-.5)*.6,1.4),b=sim.blobs.get(id);
     b.level=-1000-id;b.stone=S.hp;b.ci=STONE_CI;b.age=0;blip(150,.12,'square',.035);return true}
   return false}
-function crackNear(id){
+// merging in the floating row knocks out incoming junk (shown along the top), oldest first;
+// bigger merges block more
+function blockIncoming(lv,x,y){
+  if(!vs.incoming.length)return;
+  let pw=lv<=4?lv:2*lv-4,n=0;
+  while(vs.incoming.length&&pw>0){pw-=STONES[vs.incoming[0].c].w;vs.incoming.shift();n++}
+  pops.push({x,y:y+45,t:-.1,txt:'blocked '+n});blip(620,.1,'triangle',.06)}
+// a merge in the pit makes every stone touching or near it disappear
+function clearNear(id){
   const m=sim.blobs.get(id);if(!m)return;const X=sim.x,Y=sim.y,BL=sim.bl,n=sim.n;
   const mine=[];for(let i=0;i<n;i++)if(BL[i]===id)mine.push(i);
   const rm=radOf(m.n),hits=[];
-  for(const st of sim.blobs.values()){if(!st.stone||Math.hypot(st.cx-m.cx,st.cy-m.cy)>rm+radOf(st.n)+40)continue;
-    let hit=false;for(let i=0;i<n&&!hit;i++){if(BL[i]!==st.id)continue;for(const j of mine){const dx=X[i]-X[j],dy=Y[i]-Y[j];if(dx*dx+dy*dy<CRACK2){hit=true;break}}}
+  for(const st of sim.blobs.values()){if(!st.stone||Math.hypot(st.cx-m.cx,st.cy-m.cy)>rm+radOf(st.n)+60)continue;
+    let hit=false;for(let i=0;i<n&&!hit;i++){if(BL[i]!==st.id)continue;for(const j of mine){const dx=X[i]-X[j],dy=Y[i]-Y[j];if(dx*dx+dy*dy<CLEAR2){hit=true;break}}}
     if(hit)hits.push(st)}
-  for(const st of hits)crack(st)}
-function crack(st){
-  if(st.stone<=1){vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});sim.removeBlob(st.id);blip(760,.08,'triangle',.05);return}
-  const hp=st.stone-1;st.stone=hp;const nid=sim.splitBlob(st.id);
-  if(nid){const b=sim.blobs.get(nid);b.level=-1000-nid;b.stone=hp;b.ci=STONE_CI}
-  vs.rings.push({x:st.cx,y:st.cy,t:.3,r:radOf(st.n)*.7});blip(420,.08,'square',.04)}
+  for(const st of hits){vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});sim.removeBlob(st.id)}
+  if(hits.length)blip(760,.09,'triangle',.05)}
 function shockwave(id,lv,x,y){
   addScore(val(lv),x,y);mergeSound(lv);sim.removeBlob(id);
   for(const st of [...sim.blobs.values()])if(st.stone){vs.rings.push({x:st.cx,y:st.cy,t:0,r:radOf(st.n)});sim.removeBlob(st.id)}
@@ -1251,7 +1255,7 @@ function drawOpp(){
   sn.p.forEach((p,i)=>{c.fillStyle=p>=1?'#ff5a6a':`hsl(${LOOK.padHue*(1-p)},${30+50*p}%,${LOOK.padLight}%)`;c.beginPath();c.arc(i?R:L,PADY,PADR*1.2,0,7);c.fill()});
   for(const [x,y,r,lv] of sn.b){c.fillStyle=lv<0?LOOK.stone:COLORS[Math.min(lv,LEVELS-1)];c.beginPath();c.arc(x,y,r,0,7);c.fill()}
   c.fillStyle='#fff';
-  for(const [x,y,r,lv] of sn.b)if(r>40){c.font=Math.min(110,r*.9)+'px "Bagel Fat One", sans-serif';c.fillText(lv<0?String(-lv):label(lv),x,y)}
+  for(const [x,y,r,lv] of sn.b)if(r>40&&lv>=0){c.font=Math.min(110,r*.9)+'px "Bagel Fat One", sans-serif';c.fillText(label(lv),x,y)}
   if(sn.q){c.fillStyle='#ff5a6a';c.font='80px "Bagel Fat One", sans-serif';c.fillText('+'+sn.q,W/2,70)}
   if(vs.ended){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(0,0,W,H)}}
 
