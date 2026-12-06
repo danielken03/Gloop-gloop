@@ -619,6 +619,16 @@ const SPAWN_NORMAL=[
 // so a stray small gloop can always be cleared.
 const inPit=l=>{for(const b of sim.blobs.values())if(!b.hover&&b.level===l)return true;return false};
 const gone=(l,w)=>inPit(l)?w:0;
+// Multiplayer: mostly 2s, 4s and 8s from the start, 1s rare (and gone after a 512 unless one is in the pit),
+// 16s after a 512; bigger sizes as in Normal
+const SPAWN_VS=[
+  {level:0,w:()=>maxLevel>=9?gone(0,3):8},             // 1   rare
+  {level:1,w:()=>maxLevel>=13?14:30},                  // 2
+  {level:2,w:()=>28},                                  // 4
+  {level:3,w:()=>18},                                  // 8
+  {level:4,w:()=>maxLevel>=13?16:12,unlock:9},         // 16  after a 512
+  {level:5,w:()=>maxLevel>=13?9:5,unlock:12},          // 32  after a 4096
+  {level:6,w:()=>4,unlock:14}];                        // 64  after a 16384
 const SPAWN_EASY=[
   {level:0, w:()=>maxLevel>=6?gone(0,5):maxLevel>=5?6:30},                                   // 1    gone after a 64
   {level:1, w:()=>maxLevel>=8?gone(1,2):maxLevel>=7?6:30},                                    // 2    gone after a 256
@@ -671,7 +681,7 @@ function spawnW(o){const open=!o.unlock||maxLevel>=o.unlock,w=open?o.w():0;if(w>
   return 0}
 const ROW_RARE=0.2;   // a fifth of the half chance, i.e. a tenth of the normal chance
 function rnd(){
-  const casual=difficulty==='easy';SPAWN=casual?(ez.v>=2?SPAWN_EASY:SPAWN_EASY_OLD):SPAWN_NORMAL;
+  const casual=difficulty==='easy';SPAWN=vs?SPAWN_VS:casual?(ez.v>=2?SPAWN_EASY:SPAWN_EASY_OLD):SPAWN_NORMAL;
   const opts=SPAWN.filter(o=>spawnW(o)>0).map(o=>[o.level,spawnW(o)]);
   // sizes past 1024 made in the floating row spawn too, rarely
   if(casual&&ez.v>=2&&ez.row)for(const k in ez.row)if(+k>10)opts.push([+k,2*ROW_RARE]);
